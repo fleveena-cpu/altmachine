@@ -212,4 +212,29 @@ describe("parseSvg - rejects malformed, oversized and hostile input without exec
     const result = parseSvg(svg);
     expect(result.ok).toBe(true);
   });
+
+  it("handles out-of-range numeric character references without throwing", () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="&#xFFFFFF;" height="10mm"><rect x="0" y="0" width="1" height="1" /></svg>`;
+    // The key requirement: this should NOT throw RangeError even though the codepoint is out of range.
+    // Our fix drops invalid codepoints, so the width attr becomes empty but parsing continues gracefully.
+    expect(() => parseSvg(svg)).not.toThrow();
+    const result = parseSvg(svg);
+    // The result may be ok or not (depends on the malformed width), but the guarantee is no throw.
+    expect(typeof result).toBe("object"); // Just verify we get a result, not an uncaught exception.
+  });
+
+  it("rejects deeply nested elements without stack overflow", () => {
+    // Build a deeply nested SVG with 250 nested <g> elements (well over the 200 depth limit).
+    const nestedGs =
+      Array.from({ length: 250 }, () => "<g>").join("") +
+      `<rect x="0" y="0" width="1" height="1" />` +
+      Array.from({ length: 250 }, () => "</g>").join("");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="10mm" height="10mm">${nestedGs}</svg>`;
+    expect(() => parseSvg(svg)).not.toThrow();
+    const result = parseSvg(svg);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("malformed");
+    }
+  });
 });

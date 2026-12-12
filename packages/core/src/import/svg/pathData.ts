@@ -29,6 +29,8 @@ export function parsePathData(
   let startY = 0;
   let lastCmd = "";
   let truncated = false;
+  let lastCtrlX = 0;
+  let lastCtrlY = 0;
 
   function takeNums(count: number): number[] {
     const out: number[] = [];
@@ -76,6 +78,8 @@ export function parsePathData(
         cy = rel ? cy + y : y;
         startX = cx;
         startY = cy;
+        lastCtrlX = cx;
+        lastCtrlY = cy;
         if (!push({ type: "move", x: cx, y: cy })) break;
         break;
       }
@@ -84,6 +88,8 @@ export function parsePathData(
         if (x === undefined || y === undefined) break;
         cx = rel ? cx + x : x;
         cy = rel ? cy + y : y;
+        lastCtrlX = cx;
+        lastCtrlY = cy;
         if (!push({ type: "line", x: cx, y: cy })) break;
         break;
       }
@@ -91,6 +97,8 @@ export function parsePathData(
         const [x] = takeNums(1);
         if (x === undefined) break;
         cx = rel ? cx + x : x;
+        lastCtrlX = cx;
+        lastCtrlY = cy;
         if (!push({ type: "line", x: cx, y: cy })) break;
         break;
       }
@@ -98,6 +106,8 @@ export function parsePathData(
         const [y] = takeNums(1);
         if (y === undefined) break;
         cy = rel ? cy + y : y;
+        lastCtrlX = cx;
+        lastCtrlY = cy;
         if (!push({ type: "line", x: cx, y: cy })) break;
         break;
       }
@@ -111,6 +121,8 @@ export function parsePathData(
         const ax = rel ? cx + x : x;
         const ay = rel ? cy + y : y;
         if (!push({ type: "cubic", x1: ax1, y1: ay1, x2: ax2, y2: ay2, x: ax, y: ay })) break;
+        lastCtrlX = ax2;
+        lastCtrlY = ay2;
         cx = ax;
         cy = ay;
         break;
@@ -122,8 +134,12 @@ export function parsePathData(
         const ay2 = rel ? cy + y2 : y2;
         const ax = rel ? cx + x : x;
         const ay = rel ? cy + y : y;
-        // Reflect the previous control point for a smooth join; fall back to the current point.
-        if (!push({ type: "cubic", x1: cx, y1: cy, x2: ax2, y2: ay2, x: ax, y: ay })) break;
+        // Reflect the previous control point for a smooth join.
+        const x1 = 2 * cx - lastCtrlX;
+        const y1 = 2 * cy - lastCtrlY;
+        if (!push({ type: "cubic", x1, y1, x2: ax2, y2: ay2, x: ax, y: ay })) break;
+        lastCtrlX = ax2;
+        lastCtrlY = ay2;
         cx = ax;
         cy = ay;
         break;
@@ -134,6 +150,8 @@ export function parsePathData(
         const ax = rel ? cx + x : x;
         const ay = rel ? cy + y : y;
         if (!push({ type: "line", x: ax, y: ay })) break;
+        lastCtrlX = ax;
+        lastCtrlY = ay;
         cx = ax;
         cy = ay;
         break;
@@ -144,6 +162,8 @@ export function parsePathData(
         const ax = rel ? cx + x : x;
         const ay = rel ? cy + y : y;
         if (!push({ type: "line", x: ax, y: ay })) break;
+        lastCtrlX = ax;
+        lastCtrlY = ay;
         cx = ax;
         cy = ay;
         break;
@@ -154,12 +174,16 @@ export function parsePathData(
         const ax = rel ? cx + x : x;
         const ay = rel ? cy + y : y;
         if (!push({ type: "line", x: ax, y: ay })) break;
+        lastCtrlX = ax;
+        lastCtrlY = ay;
         cx = ax;
         cy = ay;
         break;
       }
       case "Z": {
         if (!push({ type: "line", x: startX, y: startY })) break;
+        lastCtrlX = startX;
+        lastCtrlY = startY;
         cx = startX;
         cy = startY;
         break;

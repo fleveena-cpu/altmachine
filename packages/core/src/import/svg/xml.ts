@@ -22,6 +22,17 @@ export interface XmlParseError {
 }
 
 const MAX_ELEMENTS = 50_000;
+// Well under V8's default call-stack ceiling (~10-15k frames), so recursive consumers of the
+// tree (walk, visit) can never overflow the stack on a maliciously deeply nested document.
+const MAX_DEPTH = 200;
+
+const MAX_CODE_POINT = 0x10ffff;
+
+/** `String.fromCodePoint` throws on out-of-range input; drop invalid numeric character references instead. */
+function codePointOrEmpty(value: number): string {
+  if (!Number.isInteger(value) || value < 0 || value > MAX_CODE_POINT) return "";
+  return String.fromCodePoint(value);
+}
 
 /** Decode the small set of XML predefined character references. No custom entities are ever looked up. */
 function decodeEntities(text: string): string {
@@ -30,8 +41,8 @@ function decodeEntities(text: string): string {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) => codePointOrEmpty(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec: string) => codePointOrEmpty(parseInt(dec, 10)))
     .replace(/&amp;/g, "&");
 }
 
@@ -98,6 +109,9 @@ export function parseXml(
     }
 
     if (!selfClose) {
+      if (stack.length + 1 > MAX_DEPTH) {
+        return { ok: false, error: { message: `Too deeply nested (limit ${MAX_DEPTH})` } };
+      }
       stack.push(el);
     }
   }

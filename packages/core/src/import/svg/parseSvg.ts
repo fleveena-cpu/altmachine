@@ -301,23 +301,34 @@ export function parseSvg(input: string, options: ParseSvgOptions = {}): ImportSv
     return { ok: false, error: disallowed };
   }
 
-  const parsed = parseXml(input);
-  if (!parsed.ok) {
-    return { ok: false, error: { code: "malformed", message: parsed.error.message } };
-  }
-  const root = parsed.root;
-  if (root.tag.toLowerCase() !== "svg") {
-    return {
-      ok: false,
-      error: { code: "malformed", message: `Root element is <${root.tag}>, expected <svg>.` },
-    };
-  }
+  let root: XmlElement;
+  try {
+    const parsed = parseXml(input);
+    if (!parsed.ok) {
+      return { ok: false, error: { code: "malformed", message: parsed.error.message } };
+    }
+    root = parsed.root;
+    if (root.tag.toLowerCase() !== "svg") {
+      return {
+        ok: false,
+        error: { code: "malformed", message: `Root element is <${root.tag}>, expected <svg>.` },
+      };
+    }
 
-  const external = findExternalReference(root);
-  if (external) {
+    const external = findExternalReference(root);
+    if (external) {
+      return {
+        ok: false,
+        error: { code: "disallowed_content", message: `Rejected: external reference ${external}.` },
+      };
+    }
+  } catch (err) {
     return {
       ok: false,
-      error: { code: "disallowed_content", message: `Rejected: external reference ${external}.` },
+      error: {
+        code: "malformed",
+        message: `Parse error: ${err instanceof Error ? err.message : "unknown error"}`,
+      },
     };
   }
 
