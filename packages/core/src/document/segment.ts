@@ -27,7 +27,12 @@ export interface CubicSegment {
 
 export type Segment = MoveSegment | LineSegment | CubicSegment;
 
-/** Every point (on-curve and control) referenced by a segment, in document order. */
+/**
+ * Every point (on-curve and control) referenced by a segment, in document order. For a cubic,
+ * this includes both control points: since a Bezier curve lies within the convex hull of its
+ * control points, bounds computed from these points are always a safe (if not pixel-tight)
+ * over-approximation of the curve's true extent.
+ */
 export function segmentPoints(segment: Segment): { x: number; y: number }[] {
   switch (segment.type) {
     case "move":
