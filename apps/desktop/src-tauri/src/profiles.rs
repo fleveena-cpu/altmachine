@@ -171,6 +171,7 @@ pub fn save_plotter_profile(
 /// Delete a machine profile.
 #[tauri::command]
 pub fn delete_machine_profile(profile_id: String) -> Result<(), String> {
+    validate_profile_id(&profile_id)?;
     let dir = profiles_dir();
     let path = dir.join(format!("machine-{}.json", profile_id));
     if path.exists() {
@@ -182,6 +183,7 @@ pub fn delete_machine_profile(profile_id: String) -> Result<(), String> {
 /// Delete a plotter process profile.
 #[tauri::command]
 pub fn delete_plotter_profile(profile_id: String) -> Result<(), String> {
+    validate_profile_id(&profile_id)?;
     let dir = profiles_dir();
     let path = dir.join(format!("process-{}.json", profile_id));
     if path.exists() {
@@ -190,8 +192,41 @@ pub fn delete_plotter_profile(profile_id: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Validate that a profile ID is safe for use in file paths.
+/// Rejects path-traversal attempts and enforces a strict character set.
+fn validate_profile_id(id: &str) -> Result<(), String> {
+    if id.is_empty() || id.len() > 64 {
+        return Err("Profile ID must be 1-64 characters".to_string());
+    }
+    // Only allow alphanumeric, hyphen, underscore (UUID/timestamp-safe format)
+    if !id
+        .chars()
+        .all(|c| c.is_alphanumeric() || c == '-' || c == '_')
+    {
+        return Err(
+            "Profile ID can only contain alphanumeric characters, hyphens, and underscores"
+                .to_string(),
+        );
+    }
+    // Explicitly reject path-traversal patterns
+    if id.contains("..")
+        || id.contains("/")
+        || id.contains("\\")
+        || id.contains(":")
+        || id.contains(".")
+    {
+        return Err("Profile ID contains invalid characters".to_string());
+    }
+    Ok(())
+}
+
 fn validate_machine_profile_internal(profile: &MachineProfile) -> Result<(), String> {
     let mut errors = Vec::new();
+
+    // Validate ID format first (security-critical)
+    if let Err(e) = validate_profile_id(&profile.id) {
+        return Err(e);
+    }
 
     if profile.name.trim().is_empty() {
         errors.push(ProfileValidationError {
@@ -235,6 +270,11 @@ pub fn validate_machine_profile(profile: MachineProfile) -> Result<(), String> {
 }
 
 fn validate_plotter_profile_internal(profile: &PlotterProcessProfile) -> Result<(), String> {
+    // Validate ID format first (security-critical)
+    if let Err(e) = validate_profile_id(&profile.id) {
+        return Err(e);
+    }
+
     let mut errors = Vec::new();
 
     if profile.name.trim().is_empty() {
