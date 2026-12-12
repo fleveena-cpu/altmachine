@@ -9,13 +9,15 @@
   --am-color-surface: #ffffff;
   --am-color-text: #1b1f24;
   --am-color-text-muted: #4f5866;
-  --am-color-border: #c9ced6;
+  --am-color-border: #6b7280;
   --am-color-primary: #1f5fbf;
   --am-color-on-primary: #ffffff;
   --am-color-success: #1a7f37;
   --am-color-warning: #9a6700;
   --am-color-danger: #c62828;
   --am-color-focus: #0b57d0;
+  --am-color-overlay: rgb(10 12 16 / 0.55);
+  --am-color-disabled-surface: #e9ebee;
 
   /* type */
   --am-font-family: system-ui, "Segoe UI", Ubuntu, "Noto Sans", sans-serif;

@@ -18,23 +18,24 @@ The palette is a neutral placeholder that meets WCAG 2.2 AA. Brand values replac
 
 ## Base components
 
-| Component                           | Status   | Use when                                                                    |
-| ----------------------------------- | -------- | --------------------------------------------------------------------------- |
-| PageShell                           | skeleton | The app layout: header, main canvas, side panel, status bar                 |
-| Button                              | skeleton | Any action. `primary` for the main action of a panel, otherwise `secondary` |
-| StatusBadge                         | skeleton | Any status. Always symbol + text, never colour alone                        |
-| EmptyState                          | skeleton | A panel or the canvas with nothing to show yet                              |
-| Panel                               | skeleton | A titled section in the side panel                                          |
-| IconButton                          | T-02     | Toolbar actions with an icon and an accessible label                        |
-| ToggleGroup                         | T-02     | View/Edit toggle, dimension toggle                                          |
-| TextField, NumberField (with units) | T-02     | Profile fields; NumberField shows mm or mm/min                              |
-| Select                              | T-02     | Machine and profile pickers, port picker                                    |
-| Dialog                              | T-02     | Confirmations (discard edits, stop job)                                     |
-| Toast                               | T-02     | Non-blocking results (saved, sent)                                          |
-| ProgressBar                         | T-02     | Import, generation and streaming progress                                   |
-| Tabs                                | T-02     | Side-panel switching between S-02..S-05                                     |
+| Component                           | Status | Use when                                                                    |
+| ----------------------------------- | ------ | --------------------------------------------------------------------------- |
+| PageShell                           | Done   | The app layout: header, main canvas, side panel, status bar                 |
+| Button                              | Done   | Any action. `primary` for the main action of a panel, otherwise `secondary` |
+| StatusBadge                         | Done   | Any status. Always symbol + text, never colour alone                        |
+| EmptyState                          | Done   | A panel or the canvas with nothing to show yet                              |
+| Panel                               | Done   | A titled section in the side panel                                          |
+| IconButton                          | Done   | Toolbar actions with an icon and an accessible label                        |
+| ToggleGroup                         | Done   | View/Edit toggle, dimension toggle                                          |
+| TextField, NumberField (with units) | Done   | Profile fields; NumberField shows mm or mm/min                              |
+| Select                              | Done   | Machine and profile pickers, port picker                                    |
+| Dialog                              | Done   | Confirmations (discard edits, stop job)                                     |
+| Toast                               | Done   | Non-blocking results (saved, sent)                                          |
+| ProgressBar                         | Done   | Import, generation and streaming progress                                   |
+| Tabs                                | Done   | Side-panel switching between S-02..S-05                                     |
 
-A component gallery page (`/gallery` in dev mode) is part of T-02.
+A component gallery page (`/gallery` in dev mode) shows every component state; it is dev-only
+and excluded from the production bundle (see apps/desktop/src/main.tsx).
 
 ## UX rules (also in CLAUDE.md)
 
