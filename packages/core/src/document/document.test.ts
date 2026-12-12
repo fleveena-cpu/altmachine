@@ -84,6 +84,24 @@ describe("computeBounds", () => {
     const doc = buildDocument({ sourceName: "empty.svg", sourceUnit: "mm", paths: [] });
     expect(computeBounds(doc)).toBeNull();
   });
+
+  it("handles negative coordinates", () => {
+    const doc = buildDocument({
+      sourceName: "test.svg",
+      sourceUnit: "mm",
+      paths: [
+        {
+          id: "p1",
+          segments: [
+            { type: "move", x: -20, y: -10 },
+            { type: "line", x: 5, y: 15 },
+          ],
+        },
+      ],
+    });
+    const bounds = computeBounds(doc);
+    expect(bounds).toEqual({ minX: -20, minY: -10, maxX: 5, maxY: 15, width: 25, height: 25 });
+  });
 });
 
 describe("hashDocument", () => {

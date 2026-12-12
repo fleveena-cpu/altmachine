@@ -147,7 +147,7 @@ Overall: **11%**
 | T-03.1 Write failing tests for document, bounds and hash - document.test.ts covers unit conversion, bounds, and 5 hash scenarios (equal, coord change, path/layer change, stability) | Done | 100 | - |
 | T-03.2 Document, Path and segment types with mm-only lengths - segment.ts (Move/Line/Cubic), path.ts (Path/RawPath), document.ts buildDocument + computeBounds | Done | 100 | - |
 | T-03.3 Stable document hash - hashDocument in document.ts using dependency-free FNV-1a 64-bit over stable JSON (no node:crypto, so the pure package needs no built-in module) | Done | 100 | - |
-| T-03.4 Definition of done verified - evidence: pnpm test (17/17 pass), pnpm typecheck (all 3 packages pass), pnpm lint (clean), pnpm format:check (clean), pnpm plan --check green | Done | 100 | - |
+| T-03.4 Definition of done verified - evidence: pnpm test (18/18 pass), pnpm typecheck (all 3 packages pass), pnpm lint (clean), pnpm format:check (clean), pnpm plan --check green; code-reviewer APPROVED after a fix round (see Notes) | Done | 100 | - |
 
 </details>
 
@@ -339,6 +339,7 @@ Overall: **11%**
 | D-04 | 2026-12-12 | Gate B: plan approved (MVP roster, skeleton, guardrails, tasks T-01..T-17, git setup); folder E:\CodeWorkspace\AltMachine                                 | Owner (decision card + message)             |
 | D-05 | 2026-12-12 | PRs approved by code-reviewer with an "APPROVED by code-reviewer" comment; branch protection requires 0 approvals; no remote error tracking (offline app) | Owner (message) / Gate B                    |
 | D-06 | 2026-12-12 | TypeScript 6.0 instead of 7: typescript-eslint 8.75 supports TypeScript below 6.1 only                                                                    | Scaffold build (inside Gate B stack intent) |
+| D-07 | 2026-12-12 | Document.bounds is derived via computeBounds(doc), not a stored field: can never go stale relative to geometry; ARCHITECTURE.md updated to match T-03's code-reviewer finding | Owner (chat approval) |
 
 ## Change log
 
