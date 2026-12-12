@@ -71,11 +71,11 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **0%**
+Overall: **6%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | Not started | 0 | 0/14 |
+| M1 MVP | In progress | 7 | 1/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
@@ -96,7 +96,7 @@ Overall: **0%**
 
 | Task | Title | Milestone | Owner | Status | % | Activities done/total | Blocked reason | PR |
 |---|---|---|---|---|---|---|---|---|
-| T-01 | Walking skeleton: Tauri + React + CI + health + logging | M1 | main | Not started | 0 | 0/6 | - | - |
+| T-01 | Walking skeleton: Tauri + React + CI + health + logging | M1 | main | Done | 100 | 6/6 | - | - |
 | T-02 | Design-system starter: tokens + base components + gallery | M1 | main (ux-reviewer) | Not started | 0 | 0/6 | - | - |
 | T-03 | Document model in mm (paths, bounds, hash, units) | M1 | main (test-writer) | Not started | 0 | 0/4 | - | - |
 | T-04 | SVG importer in a worker, with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
@@ -118,12 +118,12 @@ Overall: **0%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-01.1 Scaffold app shell with official generator and workspace layout | Not started | 0 | - |
-| T-01.2 Health command, --self-check and structured logging | Not started | 0 | - |
-| T-01.3 Unit, cargo and Playwright smoke tests (axe) | Not started | 0 | - |
-| T-01.4 CI and release workflows | Not started | 0 | - |
-| T-01.5 Verify on Windows (install, tests, bundle, self-check) | Not started | 0 | - |
-| T-01.6 Definition of done verified - evidence: | Not started | 0 | - |
+| T-01.1 Scaffold app shell with official generator and workspace layout | Done | 100 | - |
+| T-01.2 Health command, --self-check and structured logging | Done | 100 | - |
+| T-01.3 Unit, cargo and Playwright smoke tests (axe) | Done | 100 | - |
+| T-01.4 CI and release workflows | Done | 100 | - |
+| T-01.5 Verify on Windows (install, tests, bundle, self-check) | Done | 100 | - |
+| T-01.6 Definition of done verified - evidence: | Done | 100 | - |
 
 </details>
 
