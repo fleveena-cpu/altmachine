@@ -135,7 +135,7 @@ function parseSvgPath(d: string): Segment[] {
       current = "";
     } else if ("0123456789-+.".includes(char) || (char === "e" && current)) {
       current += char;
-    } else if ("\\s,".includes(char)) {
+    } else if (/[\s,]/.test(char)) {
       if (current.trim()) {
         tokens.push(current.trim());
       }

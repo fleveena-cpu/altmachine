@@ -51,6 +51,16 @@ export function Workspace({ onStatusChange }: WorkspaceProps) {
       return;
     }
 
+    // Check file size before reading (10MB limit for safety)
+    const MAX_FILE_SIZE = 10 * 1024 * 1024;
+    if (file.size > MAX_FILE_SIZE) {
+      setToast({
+        message: `File is too large (${(file.size / 1024 / 1024).toFixed(1)}MB, max 10MB)`,
+        tone: "warning",
+      });
+      return;
+    }
+
     setstate("loading");
     setError(null);
 
@@ -144,6 +154,7 @@ export function Workspace({ onStatusChange }: WorkspaceProps) {
             <div className="workspace__loading">
               <div className="workspace__loading-spinner" aria-label="Loading file…"></div>
               <p>Loading…</p>
+              <Button onPress={() => setstate("empty")}>Cancel</Button>
             </div>
           )}
 

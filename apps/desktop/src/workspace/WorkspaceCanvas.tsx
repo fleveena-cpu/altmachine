@@ -59,9 +59,11 @@ export function WorkspaceCanvas({ document, showDimensions }: WorkspaceCanvasPro
     }
     scope.view.update();
 
-    // Handle keyboard shortcuts
+    // Handle keyboard shortcuts (scoped to canvas focus)
     const handleKeyDown = (e: KeyboardEvent) => {
-      handleKeyboardShortcuts(e, scope);
+      if ((globalThis.document as unknown as { activeElement: Element }).activeElement === canvas) {
+        handleKeyboardShortcuts(e, scope);
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
 
@@ -98,7 +100,7 @@ export function WorkspaceCanvas({ document, showDimensions }: WorkspaceCanvasPro
  */
 function renderPaths(scope: paper.PaperScope, document: Document, group: paper.Group) {
   for (const path of document.paths) {
-    const paperPath = new scope.Path();
+    let paperPath = new scope.Path();
     let isFirstMove = true;
 
     for (const segment of path.segments) {
@@ -106,8 +108,13 @@ function renderPaths(scope: paper.PaperScope, document: Document, group: paper.G
         case "move":
           if (!isFirstMove) {
             paperPath.closed = true;
-            const newPath = new scope.Path();
-            group.addChild(newPath);
+            if (paperPath.segments.length > 0) {
+              group.addChild(paperPath);
+              paperPath.strokeColor = new scope.Color(0, 0.5, 1);
+              paperPath.fillColor = null;
+              paperPath.strokeWidth = 0.5;
+            }
+            paperPath = new scope.Path();
           }
           paperPath.moveTo(new scope.Point(segment.x, segment.y));
           isFirstMove = false;
