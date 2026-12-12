@@ -86,16 +86,15 @@ pub fn list_machine_profiles() -> Result<Vec<MachineProfile>, String> {
     for entry in fs::read_dir(&dir).map_err(|e| format!("Failed to read profiles dir: {}", e))? {
         let entry = entry.map_err(|e| format!("Failed to read entry: {}", e))?;
         let path = entry.path();
-        if path.extension().map_or(false, |ext| ext == "json")
+        if path.extension().is_some_and(|ext| ext == "json")
             && path
                 .file_stem()
-                .map_or(false, |stem| stem.to_string_lossy().starts_with("machine-"))
+                .is_some_and(|stem| stem.to_string_lossy().starts_with("machine-"))
+            && let Ok(content) = fs::read_to_string(&path)
         {
-            if let Ok(content) = fs::read_to_string(&path) {
-                match serde_json::from_str::<MachineProfile>(&content) {
-                    Ok(profile) => profiles.push(profile),
-                    Err(e) => tracing::warn!("Failed to parse profile {}: {}", path.display(), e),
-                }
+            match serde_json::from_str::<MachineProfile>(&content) {
+                Ok(profile) => profiles.push(profile),
+                Err(e) => tracing::warn!("Failed to parse profile {}: {}", path.display(), e),
             }
         }
     }
@@ -114,20 +113,19 @@ pub fn list_plotter_profiles(machine_id: String) -> Result<Vec<PlotterProcessPro
     for entry in fs::read_dir(&dir).map_err(|e| format!("Failed to read profiles dir: {}", e))? {
         let entry = entry.map_err(|e| format!("Failed to read entry: {}", e))?;
         let path = entry.path();
-        if path.extension().map_or(false, |ext| ext == "json")
+        if path.extension().is_some_and(|ext| ext == "json")
             && path
                 .file_stem()
-                .map_or(false, |stem| stem.to_string_lossy().starts_with("process-"))
+                .is_some_and(|stem| stem.to_string_lossy().starts_with("process-"))
+            && let Ok(content) = fs::read_to_string(&path)
         {
-            if let Ok(content) = fs::read_to_string(&path) {
-                match serde_json::from_str::<PlotterProcessProfile>(&content) {
-                    Ok(profile) => {
-                        if profile.machine_profile_id == machine_id {
-                            profiles.push(profile);
-                        }
+            match serde_json::from_str::<PlotterProcessProfile>(&content) {
+                Ok(profile) => {
+                    if profile.machine_profile_id == machine_id {
+                        profiles.push(profile);
                     }
-                    Err(e) => tracing::warn!("Failed to parse profile {}: {}", path.display(), e),
                 }
+                Err(e) => tracing::warn!("Failed to parse profile {}: {}", path.display(), e),
             }
         }
     }
@@ -224,9 +222,7 @@ fn validate_machine_profile_internal(profile: &MachineProfile) -> Result<(), Str
     let mut errors = Vec::new();
 
     // Validate ID format first (security-critical)
-    if let Err(e) = validate_profile_id(&profile.id) {
-        return Err(e);
-    }
+    validate_profile_id(&profile.id)?;
 
     if profile.name.trim().is_empty() {
         errors.push(ProfileValidationError {
@@ -271,9 +267,7 @@ pub fn validate_machine_profile(profile: MachineProfile) -> Result<(), String> {
 
 fn validate_plotter_profile_internal(profile: &PlotterProcessProfile) -> Result<(), String> {
     // Validate ID format first (security-critical)
-    if let Err(e) = validate_profile_id(&profile.id) {
-        return Err(e);
-    }
+    validate_profile_id(&profile.id)?;
 
     let mut errors = Vec::new();
 
