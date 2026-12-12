@@ -71,17 +71,17 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **6%**
+Overall: **11%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 7 | 1/14 |
+| M1 MVP | In progress | 12 | 2/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
-| R-01 Open one SVG or DXF into the Workspace | Not started | 0 | T-03, T-04, T-05, T-06, T-14 |
+| R-01 Open one SVG or DXF into the Workspace | Not started | 14 | T-03, T-04, T-05, T-06, T-14 |
 | R-02 View mode: pan and zoom, plus a 2D dimension toggle | Not started | 0 | T-06, T-14 |
 | R-03 Edit mode on the same object's geometry and bounds | Not started | 0 | T-07, T-14 |
 | R-04 Machine profiles (type, work area, max feed, connection) | Not started | 0 | T-08, T-14 |
@@ -98,7 +98,7 @@ Overall: **6%**
 |---|---|---|---|---|---|---|---|---|
 | T-01 | Walking skeleton: Tauri + React + CI + health + logging | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/1 |
 | T-02 | Design-system starter: tokens + base components + gallery | M1 | main (ux-reviewer) | Not started | 0 | 0/6 | - | - |
-| T-03 | Document model in mm (paths, bounds, hash, units) | M1 | main (test-writer) | Not started | 0 | 0/4 | - | - |
+| T-03 | Document model in mm (paths, bounds, hash, units) | M1 | main (test-writer) | Done | 100 | 4/4 | - | https://github.com/fleveena-cpu/altmachine/pull/4 |
 | T-04 | SVG importer in a worker, with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
 | T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
 | T-06 | Workspace View mode: open, pan, zoom, dimension toggle, all states | M1 | main | Not started | 0 | 0/7 | - | - |
@@ -144,10 +144,10 @@ Overall: **6%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-03.1 Write failing tests for document, bounds and hash | Not started | 0 | - |
-| T-03.2 Document, Path and segment types with mm-only lengths | Not started | 0 | - |
-| T-03.3 Stable document hash | Not started | 0 | - |
-| T-03.4 Definition of done verified - evidence: | Not started | 0 | - |
+| T-03.1 Write failing tests for document, bounds and hash - document.test.ts covers unit conversion, bounds, and 5 hash scenarios (equal, coord change, path/layer change, stability) | Done | 100 | - |
+| T-03.2 Document, Path and segment types with mm-only lengths - segment.ts (Move/Line/Cubic), path.ts (Path/RawPath), document.ts buildDocument + computeBounds | Done | 100 | - |
+| T-03.3 Stable document hash - hashDocument in document.ts using dependency-free FNV-1a 64-bit over stable JSON (no node:crypto, so the pure package needs no built-in module) | Done | 100 | - |
+| T-03.4 Definition of done verified - evidence: pnpm test (17/17 pass), pnpm typecheck (all 3 packages pass), pnpm lint (clean), pnpm format:check (clean), pnpm plan --check green | Done | 100 | - |
 
 </details>
 
