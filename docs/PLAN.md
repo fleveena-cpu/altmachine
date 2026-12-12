@@ -103,7 +103,7 @@ Overall: **18%**
 | T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
 | T-06 | Workspace View mode: open, pan, zoom, dimension toggle, all states | M1 | main | Not started | 0 | 0/7 | - | - |
 | T-07 | Edit mode on the same geometry: select, move, scale, rotate, delete, undo | M1 | main | Not started | 0 | 0/7 | - | - |
-| T-08 | Profile store + Profiles panel (machine + plotter settings) | M1 | main | Not started | 0 | 0/6 | - | - |
+| T-08 | Profile store + Profiles panel (machine + plotter settings) | M1 | main | In progress | 0 | 0/6 | - | - |
 | T-09 | Plotter G-code generator + safety checks + golden files | M1 | main (test-writer) | Not started | 0 | 0/5 | - | - |
 | T-10 | G-code panel: CodeMirror editor, toolpath preview, re-check | M1 | main | Not started | 0 | 0/6 | - | - |
 | T-11 | Machine link transports: serial port list/open, TCP, file write | M1 | main (security-auditor) | Not started | 0 | 0/5 | - | - |

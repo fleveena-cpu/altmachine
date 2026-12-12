@@ -4,6 +4,7 @@
 mod health;
 mod logging;
 mod paths;
+mod profiles;
 
 struct AppState {
     run_id: String,
@@ -42,7 +43,18 @@ pub fn run() {
 
     tauri::Builder::default()
         .manage(AppState { run_id })
-        .invoke_handler(tauri::generate_handler![health, log_frontend_error])
+        .invoke_handler(tauri::generate_handler![
+            health,
+            log_frontend_error,
+            profiles::list_machine_profiles,
+            profiles::list_plotter_profiles,
+            profiles::save_machine_profile,
+            profiles::save_plotter_profile,
+            profiles::delete_machine_profile,
+            profiles::delete_plotter_profile,
+            profiles::validate_machine_profile,
+            profiles::validate_plotter_profile,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running AltMachine");
 }
