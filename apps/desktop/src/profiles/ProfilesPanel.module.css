@@ -84,6 +84,29 @@
   font-size: var(--am-font-size-sm);
 }
 
+/* Selection control rendered inside the heading: looks like text, behaves as a
+   button so the card itself need not be interactive. */
+.selectName {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--am-color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.selectName:focus-visible {
+  outline: 2px solid var(--am-color-focus);
+  outline-offset: 2px;
+}
+
+.selectName[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--am-color-primary);
+}
+
 .type,
 .penControl {
   font-size: var(--am-font-size-xs);

@@ -12,6 +12,15 @@ async function renderRoot(): Promise<React.ReactElement> {
     const { default: Gallery } = await import("./gallery/Gallery");
     return <Gallery />;
   }
+  if (import.meta.env.DEV && window.location.pathname === "/profiles") {
+    const { PageShell } = await import("@altmachine/ui");
+    const { ProfilesPanel } = await import("./profiles/ProfilesPanel");
+    return (
+      <PageShell title="AltMachine — Profiles" statusBar={<span>Profiles</span>}>
+        <ProfilesPanel />
+      </PageShell>
+    );
+  }
   return <App />;
 }
 

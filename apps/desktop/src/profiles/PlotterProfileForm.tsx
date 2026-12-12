@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button, NumberField, Select, TextField } from "@altmachine/ui";
 import type { PlotterProcessProfile, ProfileValidationError } from "@altmachine/core";
 import styles from "./ProfilesPanel.module.css";
 
@@ -9,6 +10,11 @@ interface PlotterProfileFormProps {
   validate: (profile: PlotterProcessProfile) => Promise<ProfileValidationError[]>;
 }
 
+const PEN_CONTROL_OPTIONS = [
+  { id: "z-axis", label: "Z-Axis (height)" },
+  { id: "servo", label: "Servo (rotation)" },
+];
+
 export function PlotterProfileForm({
   profile: initialProfile,
   onSave,
@@ -18,22 +24,20 @@ export function PlotterProfileForm({
   const [profile, setProfile] = useState(initialProfile);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const handleInputChange = (field: keyof PlotterProcessProfile, value: unknown) => {
-    setProfile((p) => ({
-      ...p,
-      [field]: value,
-    }));
-    // Clear error for this field
+    setProfile((p) => ({ ...p, [field]: value }));
     setErrors((e) => {
-      const newErrors = { ...e };
-      delete newErrors[field];
-      return newErrors;
+      const next = { ...e };
+      delete next[field];
+      return next;
     });
   };
 
   const handleSave = async () => {
     setIsSaving(true);
+    setSaveError(null);
     try {
       const validationErrors = await validate(profile);
       if (validationErrors.length > 0) {
@@ -46,7 +50,7 @@ export function PlotterProfileForm({
       }
       await onSave(profile);
     } catch (e) {
-      console.error("Failed to save:", e);
+      setSaveError(e instanceof Error ? e.message : String(e));
     } finally {
       setIsSaving(false);
     }
@@ -54,117 +58,83 @@ export function PlotterProfileForm({
 
   return (
     <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
-      <div className={styles.formGroup}>
-        <label htmlFor="pname">Profile Name *</label>
-        <input
-          id="pname"
-          type="text"
-          value={profile.name}
-          onChange={(e) => handleInputChange("name", e.target.value)}
-          aria-invalid={!!errors.name}
-        />
-        {errors.name && <span className={styles.error}>{errors.name}</span>}
-      </div>
+      <TextField
+        label="Profile Name"
+        isRequired
+        value={profile.name}
+        onChange={(value) => handleInputChange("name", value)}
+        errorMessage={errors.name}
+      />
 
       <div className={styles.section}>
         <h3>Pen Control</h3>
 
-        <div className={styles.formGroup}>
-          <label htmlFor="penControl">Control Type</label>
-          <select
-            id="penControl"
-            value={profile.penControl}
-            onChange={(e) => handleInputChange("penControl", e.target.value)}
-          >
-            <option value="z-axis">Z-Axis (height)</option>
-            <option value="servo">Servo (rotation)</option>
-          </select>
-        </div>
+        <Select
+          label="Control Type"
+          options={PEN_CONTROL_OPTIONS}
+          selectedKey={profile.penControl}
+          onSelectionChange={(key) => handleInputChange("penControl", String(key))}
+        />
 
         <div className={styles.formRow}>
-          <div className={styles.formGroup}>
-            <label htmlFor="penUp">Pen Up Value</label>
-            <input
-              id="penUp"
-              type="number"
-              step={0.1}
-              value={profile.penUp}
-              onChange={(e) => handleInputChange("penUp", parseFloat(e.target.value))}
-            />
-          </div>
-
-          <div className={styles.formGroup}>
-            <label htmlFor="penDown">Pen Down Value</label>
-            <input
-              id="penDown"
-              type="number"
-              step={0.1}
-              value={profile.penDown}
-              onChange={(e) => handleInputChange("penDown", parseFloat(e.target.value))}
-            />
-          </div>
-        </div>
-
-        <div className={styles.formGroup}>
-          <label htmlFor="dwell">Dwell (milliseconds)</label>
-          <input
-            id="dwell"
-            type="number"
-            value={profile.dwellMs}
-            onChange={(e) => handleInputChange("dwellMs", parseInt(e.target.value))}
-            aria-invalid={!!errors.dwellMs}
+          <NumberField
+            label="Pen Up Value"
+            step={0.1}
+            value={profile.penUp}
+            onChange={(value) => handleInputChange("penUp", value)}
           />
-          {errors.dwellMs && <span className={styles.error}>{errors.dwellMs}</span>}
+          <NumberField
+            label="Pen Down Value"
+            step={0.1}
+            value={profile.penDown}
+            onChange={(value) => handleInputChange("penDown", value)}
+          />
         </div>
+
+        <NumberField
+          label="Dwell (ms)"
+          value={profile.dwellMs}
+          onChange={(value) => handleInputChange("dwellMs", value)}
+          errorMessage={errors.dwellMs}
+        />
       </div>
 
       <div className={styles.section}>
         <h3>Feed Rates</h3>
 
         <div className={styles.formRow}>
-          <div className={styles.formGroup}>
-            <label htmlFor="drawFeed">Draw Feed (mm/min) *</label>
-            <input
-              id="drawFeed"
-              type="number"
-              value={profile.drawFeed}
-              onChange={(e) => handleInputChange("drawFeed", parseFloat(e.target.value))}
-              aria-invalid={!!errors.drawFeed}
-            />
-            {errors.drawFeed && <span className={styles.error}>{errors.drawFeed}</span>}
-          </div>
-
-          <div className={styles.formGroup}>
-            <label htmlFor="travelFeed">Travel Feed (mm/min) *</label>
-            <input
-              id="travelFeed"
-              type="number"
-              value={profile.travelFeed}
-              onChange={(e) => handleInputChange("travelFeed", parseFloat(e.target.value))}
-              aria-invalid={!!errors.travelFeed}
-            />
-            {errors.travelFeed && <span className={styles.error}>{errors.travelFeed}</span>}
-          </div>
+          <NumberField
+            label="Draw Feed"
+            unit="mm/min"
+            isRequired
+            value={profile.drawFeed}
+            onChange={(value) => handleInputChange("drawFeed", value)}
+            errorMessage={errors.drawFeed}
+          />
+          <NumberField
+            label="Travel Feed"
+            unit="mm/min"
+            isRequired
+            value={profile.travelFeed}
+            onChange={(value) => handleInputChange("travelFeed", value)}
+            errorMessage={errors.travelFeed}
+          />
         </div>
       </div>
 
+      {saveError && (
+        <p role="alert" className={styles.error}>
+          Could not save profile: {saveError}
+        </p>
+      )}
+
       <div className={styles.formActions}>
-        <button
-          type="button"
-          className={styles.primaryButton}
-          onClick={handleSave}
-          disabled={isSaving}
-        >
-          {isSaving ? "Saving..." : "Save Profile"}
-        </button>
-        <button
-          type="button"
-          className={styles.secondaryButton}
-          onClick={onCancel}
-          disabled={isSaving}
-        >
+        <Button variant="primary" onPress={handleSave} isDisabled={isSaving}>
+          {isSaving ? "Saving…" : "Save Profile"}
+        </Button>
+        <Button onPress={onCancel} isDisabled={isSaving}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );

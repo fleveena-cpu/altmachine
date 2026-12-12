@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Copy, Pencil, Trash2 } from "lucide-react";
+import { AmDialog, Button, IconButton } from "@altmachine/ui";
 import type { MachineProfile, PlotterProcessProfile } from "@altmachine/core";
 import { useProfiles } from "./useProfiles";
 import { MachineProfileForm } from "./MachineProfileForm";
@@ -7,6 +9,8 @@ import styles from "./ProfilesPanel.module.css";
 
 type ViewMode = "list" | "edit-machine" | "edit-plotter";
 
+type PendingDelete = { kind: "machine" | "plotter"; id: string };
+
 export function ProfilesPanel() {
   const [state, actions] = useProfiles();
   const [viewMode, setViewMode] = useState<ViewMode>("list");
@@ -14,10 +18,14 @@ export function ProfilesPanel() {
   const [editingPlotterProfile, setEditingPlotterProfile] = useState<PlotterProcessProfile | null>(
     null,
   );
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 
   const handleNewMachineProfile = () => {
     setEditingMachineProfile({
-      id: `machine-${Date.now()}`,
+      id: newId("machine"),
       name: "",
       type: "plotter",
       controller: "grbl",
@@ -34,39 +42,20 @@ export function ProfilesPanel() {
   };
 
   const handleSaveMachineProfile = async (profile: MachineProfile) => {
-    try {
-      await actions.saveMachineProfile(profile);
-      setViewMode("list");
-      setEditingMachineProfile(null);
-    } catch (e) {
-      console.error("Failed to save machine profile:", e);
-    }
+    await actions.saveMachineProfile(profile);
+    setViewMode("list");
+    setEditingMachineProfile(null);
   };
 
-  const handleDuplicateMachineProfile = async (profile: MachineProfile) => {
-    const newProfile: MachineProfile = {
-      ...profile,
-      id: `machine-${Date.now()}`,
-      name: `${profile.name} (copy)`,
-    };
-    setEditingMachineProfile(newProfile);
+  const handleDuplicateMachineProfile = (profile: MachineProfile) => {
+    setEditingMachineProfile({ ...profile, id: newId("machine"), name: `${profile.name} (copy)` });
     setViewMode("edit-machine");
-  };
-
-  const handleDeleteMachineProfile = async (profileId: string) => {
-    if (window.confirm("Are you sure you want to delete this profile?")) {
-      try {
-        await actions.deleteMachineProfile(profileId);
-      } catch (e) {
-        console.error("Failed to delete machine profile:", e);
-      }
-    }
   };
 
   const handleNewPlotterProfile = () => {
     if (!state.selectedMachineId) return;
     setEditingPlotterProfile({
-      id: `process-${Date.now()}`,
+      id: newId("process"),
       machineProfileId: state.selectedMachineId,
       name: "",
       penControl: "z-axis",
@@ -85,41 +74,44 @@ export function ProfilesPanel() {
   };
 
   const handleSavePlotterProfile = async (profile: PlotterProcessProfile) => {
-    try {
-      await actions.savePlotterProfile(profile);
-      setViewMode("list");
-      setEditingPlotterProfile(null);
-    } catch (e) {
-      console.error("Failed to save plotter profile:", e);
-    }
+    await actions.savePlotterProfile(profile);
+    setViewMode("list");
+    setEditingPlotterProfile(null);
   };
 
-  const handleDuplicatePlotterProfile = async (profile: PlotterProcessProfile) => {
-    const newProfile: PlotterProcessProfile = {
-      ...profile,
-      id: `process-${Date.now()}`,
-      name: `${profile.name} (copy)`,
-    };
-    setEditingPlotterProfile(newProfile);
+  const handleDuplicatePlotterProfile = (profile: PlotterProcessProfile) => {
+    setEditingPlotterProfile({ ...profile, id: newId("process"), name: `${profile.name} (copy)` });
     setViewMode("edit-plotter");
   };
 
-  const handleDeletePlotterProfile = async (profileId: string) => {
-    if (window.confirm("Are you sure you want to delete this profile?")) {
-      try {
-        await actions.deletePlotterProfile(profileId);
-      } catch (e) {
-        console.error("Failed to delete plotter profile:", e);
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setActionError(null);
+    try {
+      if (pendingDelete.kind === "machine") {
+        await actions.deleteMachineProfile(pendingDelete.id);
+      } else {
+        await actions.deletePlotterProfile(pendingDelete.id);
       }
+      setPendingDelete(null);
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : String(e));
+      setPendingDelete(null);
     }
   };
 
   if (state.loading) {
-    return <div className={styles.panel}>Loading profiles...</div>;
+    return <div className={styles.panel}>Loading profiles…</div>;
   }
 
   if (state.error) {
-    return <div className={styles.panel}>Error: {state.error}</div>;
+    return (
+      <div className={styles.panel}>
+        <p role="alert" className={styles.error}>
+          Error: {state.error}
+        </p>
+      </div>
+    );
   }
 
   // Guided first profile flow
@@ -132,33 +124,28 @@ export function ProfilesPanel() {
             Profiles store your machine settings and process parameters. Let's create a machine
             profile first.
           </p>
-          <button className={styles.primaryButton} onClick={handleNewMachineProfile}>
+          <Button variant="primary" onPress={handleNewMachineProfile}>
             Create First Machine Profile
-          </button>
+          </Button>
         </div>
       </div>
     );
   }
 
   if (viewMode === "edit-machine" && editingMachineProfile) {
+    const back = () => {
+      setViewMode("list");
+      setEditingMachineProfile(null);
+    };
     return (
       <div className={styles.panel}>
-        <button
-          className={styles.backButton}
-          onClick={() => {
-            setViewMode("list");
-            setEditingMachineProfile(null);
-          }}
-        >
+        <Button className={styles.backButton} onPress={back}>
           ← Back
-        </button>
+        </Button>
         <MachineProfileForm
           profile={editingMachineProfile}
           onSave={handleSaveMachineProfile}
-          onCancel={() => {
-            setViewMode("list");
-            setEditingMachineProfile(null);
-          }}
+          onCancel={back}
           validate={actions.validateMachineProfile}
         />
       </div>
@@ -166,24 +153,19 @@ export function ProfilesPanel() {
   }
 
   if (viewMode === "edit-plotter" && editingPlotterProfile) {
+    const back = () => {
+      setViewMode("list");
+      setEditingPlotterProfile(null);
+    };
     return (
       <div className={styles.panel}>
-        <button
-          className={styles.backButton}
-          onClick={() => {
-            setViewMode("list");
-            setEditingPlotterProfile(null);
-          }}
-        >
+        <Button className={styles.backButton} onPress={back}>
           ← Back
-        </button>
+        </Button>
         <PlotterProfileForm
           profile={editingPlotterProfile}
           onSave={handleSavePlotterProfile}
-          onCancel={() => {
-            setViewMode("list");
-            setEditingPlotterProfile(null);
-          }}
+          onCancel={back}
           validate={actions.validatePlotterProfile}
         />
       </div>
@@ -192,11 +174,17 @@ export function ProfilesPanel() {
 
   return (
     <div className={styles.panel}>
+      {actionError && (
+        <p role="alert" className={styles.error}>
+          {actionError}
+        </p>
+      )}
+
       <div className={styles.header}>
         <h2>Machine Profiles</h2>
-        <button className={styles.primaryButton} onClick={handleNewMachineProfile}>
+        <Button variant="primary" onPress={handleNewMachineProfile}>
           + New Machine
-        </button>
+        </Button>
       </div>
 
       <div className={styles.machineList}>
@@ -206,18 +194,20 @@ export function ProfilesPanel() {
             className={`${styles.machineItem} ${
               state.selectedMachineId === profile.id ? styles.selected : ""
             }`}
-            role="button"
-            tabIndex={0}
-            onClick={() => actions.selectMachine(profile.id)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                actions.selectMachine(profile.id);
-              }
-            }}
           >
             <div className={styles.profileHeader}>
-              <h3>{profile.name}</h3>
+              {/* Selection lives in a button inside the heading so the card is
+                  not itself interactive (avoids nested interactive controls). */}
+              <h3>
+                <button
+                  type="button"
+                  className={styles.selectName}
+                  aria-pressed={state.selectedMachineId === profile.id}
+                  onClick={() => actions.selectMachine(profile.id)}
+                >
+                  {profile.name}
+                </button>
+              </h3>
               <span className={styles.type}>{profile.type}</span>
             </div>
             <p className={styles.details}>
@@ -225,36 +215,21 @@ export function ProfilesPanel() {
               mm
             </p>
             <div className={styles.actions}>
-              <button
-                className={styles.iconButton}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleEditMachineProfile(profile);
-                }}
-                title="Edit"
-              >
-                ✎
-              </button>
-              <button
-                className={styles.iconButton}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDuplicateMachineProfile(profile);
-                }}
-                title="Duplicate"
-              >
-                ⎘
-              </button>
-              <button
-                className={styles.iconButton}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDeleteMachineProfile(profile.id);
-                }}
-                title="Delete"
-              >
-                ✕
-              </button>
+              <IconButton
+                icon={Pencil}
+                label="Edit machine profile"
+                onPress={() => handleEditMachineProfile(profile)}
+              />
+              <IconButton
+                icon={Copy}
+                label="Duplicate machine profile"
+                onPress={() => handleDuplicateMachineProfile(profile)}
+              />
+              <IconButton
+                icon={Trash2}
+                label="Delete machine profile"
+                onPress={() => setPendingDelete({ kind: "machine", id: profile.id })}
+              />
             </div>
           </div>
         ))}
@@ -264,9 +239,9 @@ export function ProfilesPanel() {
         <div className={styles.section}>
           <div className={styles.header}>
             <h2>Plotter Profiles</h2>
-            <button className={styles.primaryButton} onClick={handleNewPlotterProfile}>
+            <Button variant="primary" onPress={handleNewPlotterProfile}>
               + New Process
-            </button>
+            </Button>
           </div>
 
           <div className={styles.plotterList}>
@@ -284,27 +259,21 @@ export function ProfilesPanel() {
                     {profile.dwellMs}ms
                   </p>
                   <div className={styles.actions}>
-                    <button
-                      className={styles.iconButton}
-                      onClick={() => handleEditPlotterProfile(profile)}
-                      title="Edit"
-                    >
-                      ✎
-                    </button>
-                    <button
-                      className={styles.iconButton}
-                      onClick={() => handleDuplicatePlotterProfile(profile)}
-                      title="Duplicate"
-                    >
-                      ⎘
-                    </button>
-                    <button
-                      className={styles.iconButton}
-                      onClick={() => handleDeletePlotterProfile(profile.id)}
-                      title="Delete"
-                    >
-                      ✕
-                    </button>
+                    <IconButton
+                      icon={Pencil}
+                      label="Edit plotter profile"
+                      onPress={() => handleEditPlotterProfile(profile)}
+                    />
+                    <IconButton
+                      icon={Copy}
+                      label="Duplicate plotter profile"
+                      onPress={() => handleDuplicatePlotterProfile(profile)}
+                    />
+                    <IconButton
+                      icon={Trash2}
+                      label="Delete plotter profile"
+                      onPress={() => setPendingDelete({ kind: "plotter", id: profile.id })}
+                    />
                   </div>
                 </div>
               ))
@@ -312,6 +281,24 @@ export function ProfilesPanel() {
           </div>
         </div>
       )}
+
+      <AmDialog
+        title="Delete profile?"
+        isOpen={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        footer={
+          <>
+            <Button onPress={() => setPendingDelete(null)}>Cancel</Button>
+            <Button variant="primary" onPress={confirmDelete}>
+              Delete
+            </Button>
+          </>
+        }
+      >
+        <p>This permanently removes the profile. This cannot be undone.</p>
+      </AmDialog>
     </div>
   );
 }
