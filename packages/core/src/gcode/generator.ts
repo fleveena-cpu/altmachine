@@ -1,7 +1,26 @@
 /** Plotter G-code generator with safety checks (C-06). */
 
 import { computeBounds } from "../document/document";
+import { validateMachineProfile, validatePlotterProcessProfile } from "../profiles/schema";
 import type { DialectConfig, GenerateInput, GenerateResult } from "./types";
+
+/** Maximum recursion depth for cubic flattening (guards against stack overflow). */
+const MAX_SUBDIVIDE_DEPTH = 24;
+
+/** Build an invalid result with a single error message. */
+function invalidResult(error: string): GenerateResult {
+  return {
+    gcode: "",
+    report: {
+      valid: false,
+      error,
+      warnings: [],
+      penUpAtStart: false,
+      penUpAtEnd: false,
+      penUpBeforeTravel: false,
+    },
+  };
+}
 
 /** Flatten a cubic Bézier curve into line segments using quadratic approximation. */
 function flattenCubic(
@@ -28,6 +47,7 @@ function flattenCubic(
     py2: number,
     px3: number,
     py3: number,
+    depth: number,
   ): void {
     // Midpoint of control polygon
     const mx1 = (px0 + px1) / 2;
@@ -56,15 +76,17 @@ function flattenCubic(
     const len = Math.sqrt(dx * dx + dy * dy);
     const dist = len === 0 ? 0 : Math.abs((cx - px0) * -dy + (cy - py0) * dx) / len;
 
-    if (dist > tolerance) {
-      cubicSubdivide(t0, tmid, px0, py0, mx1, my1, mx1a, my1a, mx1b, my1b);
-      cubicSubdivide(tmid, t3, mx1b, my1b, mx2a, my2a, mx3, my3, px3, py3);
+    // Stop subdividing once flat enough or at the depth cap. The cap bounds
+    // recursion so a degenerate/extreme curve cannot overflow the stack.
+    if (dist > tolerance && depth < MAX_SUBDIVIDE_DEPTH) {
+      cubicSubdivide(t0, tmid, px0, py0, mx1, my1, mx1a, my1a, mx1b, my1b, depth + 1);
+      cubicSubdivide(tmid, t3, mx1b, my1b, mx2a, my2a, mx3, my3, px3, py3, depth + 1);
     } else {
       points.push({ x: px3, y: py3 });
     }
   }
 
-  cubicSubdivide(0, 1, x0, y0, x1, y1, x2, y2, x3, y3);
+  cubicSubdivide(0, 1, x0, y0, x1, y1, x2, y2, x3, y3, 0);
   return points;
 }
 
@@ -129,6 +151,33 @@ export function formatNumber(value: number): string {
 export function generateGCode(input: GenerateInput): GenerateResult {
   const { document, machineProfile, processProfile } = input;
 
+  // Validate both profiles before emitting any G-code: an invalid profile must
+  // never reach the machine.
+  const machineErrors = validateMachineProfile(machineProfile);
+  if (machineErrors.length > 0) {
+    return invalidResult(
+      `Invalid machine profile: ${machineErrors.map((e) => e.message).join("; ")}`,
+    );
+  }
+  const processErrors = validatePlotterProcessProfile(processProfile);
+  if (processErrors.length > 0) {
+    return invalidResult(
+      `Invalid process profile: ${processErrors.map((e) => e.message).join("; ")}`,
+    );
+  }
+
+  // Feeds must not exceed the machine's maximum feed rate.
+  if (processProfile.drawFeed > machineProfile.maxFeed) {
+    return invalidResult(
+      `Draw feed ${formatNumber(processProfile.drawFeed)} exceeds machine max feed ${formatNumber(machineProfile.maxFeed)}`,
+    );
+  }
+  if (processProfile.travelFeed > machineProfile.maxFeed) {
+    return invalidResult(
+      `Travel feed ${formatNumber(processProfile.travelFeed)} exceeds machine max feed ${formatNumber(machineProfile.maxFeed)}`,
+    );
+  }
+
   // Check bounds first
   const docBounds = computeBounds(document);
   if (docBounds !== null) {
@@ -192,6 +241,10 @@ export function generateGCode(input: GenerateInput): GenerateResult {
   let currentX = 0;
   let currentY = 0;
   let penIsUp = true;
+  // Pen is raised in the header before any motion, so the drawing starts pen-up.
+  const penUpAtStart = penIsUp;
+  // The move handler always raises the pen before a travel move, so this holds
+  // by construction; tracked here so the report reflects the generator's logic.
   const penUpBeforeTravel = true;
 
   // Process each path
@@ -260,7 +313,9 @@ export function generateGCode(input: GenerateInput): GenerateResult {
   if (!penIsUp) {
     const penUp = dialect.generatePenUp(processProfile.penUp, processProfile.dwellMs);
     lines.push(penUp);
+    penIsUp = true;
   }
+  const penUpAtEnd = penIsUp;
 
   // Footer
   const footer = dialect.generateFooter();
@@ -273,8 +328,8 @@ export function generateGCode(input: GenerateInput): GenerateResult {
     report: {
       valid: true,
       warnings: [],
-      penUpAtStart: true,
-      penUpAtEnd: true,
+      penUpAtStart,
+      penUpAtEnd,
       penUpBeforeTravel,
     },
   };

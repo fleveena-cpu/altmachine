@@ -3,6 +3,25 @@ import { buildDocument } from "../document/document";
 import type { MachineProfile, PlotterProcessProfile } from "../profiles/schema";
 import { generateGCode } from "./generator";
 
+// Committed golden fixtures, read through the bundler as raw strings so a drift
+// between generator output and the files on disk fails the test.
+import emptyZaxis from "../../../../fixtures/golden/empty-zaxis.gcode?raw";
+import emptyServo from "../../../../fixtures/golden/empty-servo.gcode?raw";
+import simpleLineZaxis from "../../../../fixtures/golden/simple-line-zaxis.gcode?raw";
+import simpleLineServo from "../../../../fixtures/golden/simple-line-servo.gcode?raw";
+
+const GOLDEN: Record<string, string> = {
+  "empty-zaxis": emptyZaxis,
+  "empty-servo": emptyServo,
+  "simple-line-zaxis": simpleLineZaxis,
+  "simple-line-servo": simpleLineServo,
+};
+
+/** Return a committed golden fixture, normalising line endings to LF. */
+function readGolden(name: string): string {
+  return GOLDEN[name].replace(/\r\n/g, "\n");
+}
+
 const DEFAULT_MACHINE: MachineProfile = {
   id: "m1",
   name: "Test Machine",
@@ -51,14 +70,7 @@ describe("golden file tests", () => {
       processProfile: ZAXIS_PROCESS,
     });
 
-    const expectedGolden = `G21 G90
-F100
-G0 Z5
-M5
-M5
-G0 Z5`;
-
-    expect(result.gcode).toBe(expectedGolden);
+    expect(result.gcode).toBe(readGolden("empty-zaxis"));
   });
 
   it("generates empty document with servo dialect matching golden file", () => {
@@ -74,12 +86,7 @@ G0 Z5`;
       processProfile: SERVO_PROCESS,
     });
 
-    const expectedGolden = `G21 G90
-F100
-M4 S5
-M5`;
-
-    expect(result.gcode).toBe(expectedGolden);
+    expect(result.gcode).toBe(readGolden("empty-servo"));
   });
 
   it("generates simple line with Z-axis dialect matching golden file", () => {
@@ -104,20 +111,7 @@ M5`;
       processProfile: ZAXIS_PROCESS,
     });
 
-    const expectedGolden = `G21 G90
-F100
-G0 Z5
-M5
-G0 F500 X10 Y10
-M3
-G0 Z0
-G1 F100 X20 Y20
-G0 Z5
-M5
-M5
-G0 Z5`;
-
-    expect(result.gcode).toBe(expectedGolden);
+    expect(result.gcode).toBe(readGolden("simple-line-zaxis"));
   });
 
   it("generates simple line with servo dialect matching golden file", () => {
@@ -142,16 +136,7 @@ G0 Z5`;
       processProfile: SERVO_PROCESS,
     });
 
-    const expectedGolden = `G21 G90
-F100
-M4 S5
-G0 F500 X10 Y10
-M4 S0
-G1 F100 X20 Y20
-M4 S5
-M5`;
-
-    expect(result.gcode).toBe(expectedGolden);
+    expect(result.gcode).toBe(readGolden("simple-line-servo"));
   });
 
   it("produces byte-identical output for determinism verification", () => {

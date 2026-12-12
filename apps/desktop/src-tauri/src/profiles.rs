@@ -196,10 +196,12 @@ fn validate_profile_id(id: &str) -> Result<(), String> {
     if id.is_empty() || id.len() > 64 {
         return Err("Profile ID must be 1-64 characters".to_string());
     }
-    // Only allow alphanumeric, hyphen, underscore (UUID/timestamp-safe format)
+    // Only allow ASCII alphanumeric, hyphen, underscore (UUID/timestamp-safe
+    // format). ASCII-only avoids Unicode-confusable filenames and keeps
+    // cross-platform behaviour consistent.
     if !id
         .chars()
-        .all(|c| c.is_alphanumeric() || c == '-' || c == '_')
+        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
     {
         return Err(
             "Profile ID can only contain alphanumeric characters, hyphens, and underscores"
@@ -377,5 +379,52 @@ mod tests {
 
         let result = validate_plotter_profile_internal(&profile);
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_validate_profile_id_rejects_path_traversal() {
+        // Each of these must be rejected so the id can never escape the
+        // profiles directory when used in `format!("machine-{}.json", id)`.
+        let bad_ids = [
+            "..",
+            "../../etc/passwd",
+            "..\\..\\etc",
+            "a/b",
+            "a\\b",
+            "a.b",
+            "a:b",
+            "foo.json",
+            ".hidden",
+        ];
+        for id in bad_ids {
+            assert!(
+                validate_profile_id(id).is_err(),
+                "expected id {:?} to be rejected",
+                id
+            );
+        }
+    }
+
+    #[test]
+    fn test_validate_profile_id_rejects_empty_and_too_long() {
+        assert!(validate_profile_id("").is_err());
+        let too_long = "a".repeat(65);
+        assert!(validate_profile_id(&too_long).is_err());
+    }
+
+    #[test]
+    fn test_validate_profile_id_rejects_non_ascii() {
+        // Unicode letters/digits are alphanumeric but must be rejected to keep
+        // filenames ASCII and non-confusable.
+        assert!(validate_profile_id("ｆｕｌｌwidth").is_err());
+        assert!(validate_profile_id("café").is_err());
+    }
+
+    #[test]
+    fn test_validate_profile_id_accepts_valid() {
+        assert!(validate_profile_id("machine-001").is_ok());
+        assert!(validate_profile_id("550e8400-e29b-41d4-a716-446655440000").is_ok());
+        assert!(validate_profile_id("my_plotter_2").is_ok());
+        assert!(validate_profile_id(&"a".repeat(64)).is_ok());
     }
 }

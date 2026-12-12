@@ -448,3 +448,106 @@ describe("generateGCode", () => {
     expect(lines[0]).toContain("G90"); // absolute
   });
 });
+
+describe("generateGCode profile validation", () => {
+  const doc = buildDocument({
+    sourceName: "line.svg",
+    sourceUnit: "mm",
+    paths: [
+      {
+        id: "p1",
+        layer: "default",
+        segments: [
+          { type: "move", x: 10, y: 10 },
+          { type: "line", x: 20, y: 20 },
+        ],
+      },
+    ],
+  });
+
+  it("rejects an invalid machine profile without emitting G-code", () => {
+    const result = generateGCode({
+      document: doc,
+      machineProfile: { ...DEFAULT_MACHINE, name: "", maxFeed: 1000 },
+      processProfile: ZAXIS_PROCESS,
+    });
+    expect(result.report.valid).toBe(false);
+    expect(result.gcode).toBe("");
+    expect(result.report.error).toContain("machine profile");
+  });
+
+  it("rejects an invalid process profile without emitting G-code", () => {
+    const result = generateGCode({
+      document: doc,
+      machineProfile: DEFAULT_MACHINE,
+      processProfile: { ...ZAXIS_PROCESS, drawFeed: 0 },
+    });
+    expect(result.report.valid).toBe(false);
+    expect(result.gcode).toBe("");
+    expect(result.report.error).toContain("process profile");
+  });
+
+  it("rejects a draw feed that exceeds the machine max feed", () => {
+    const result = generateGCode({
+      document: doc,
+      machineProfile: { ...DEFAULT_MACHINE, maxFeed: 300 },
+      processProfile: { ...ZAXIS_PROCESS, drawFeed: 400, travelFeed: 200 },
+    });
+    expect(result.report.valid).toBe(false);
+    expect(result.gcode).toBe("");
+    expect(result.report.error).toContain("exceeds machine max feed");
+  });
+
+  it("rejects a travel feed that exceeds the machine max feed", () => {
+    const result = generateGCode({
+      document: doc,
+      machineProfile: { ...DEFAULT_MACHINE, maxFeed: 300 },
+      processProfile: { ...ZAXIS_PROCESS, drawFeed: 100, travelFeed: 500 },
+    });
+    expect(result.report.valid).toBe(false);
+    expect(result.gcode).toBe("");
+    expect(result.report.error).toContain("exceeds machine max feed");
+  });
+
+  it("accepts feeds equal to the machine max feed", () => {
+    const result = generateGCode({
+      document: doc,
+      machineProfile: { ...DEFAULT_MACHINE, maxFeed: 500 },
+      processProfile: { ...ZAXIS_PROCESS, drawFeed: 500, travelFeed: 500 },
+    });
+    expect(result.report.valid).toBe(true);
+  });
+});
+
+describe("generateGCode cubic flattening", () => {
+  it("terminates on an extreme cubic curve without stack overflow", () => {
+    // A curve with far-flung control points forces deep subdivision; the depth
+    // cap must keep it bounded and finite.
+    const doc = buildDocument({
+      sourceName: "curve.svg",
+      sourceUnit: "mm",
+      paths: [
+        {
+          id: "p1",
+          layer: "default",
+          segments: [
+            { type: "move", x: 0, y: 0 },
+            { type: "cubic", x1: 100, y1: 0, x2: 0, y2: 100, x: 100, y: 100 },
+          ],
+        },
+      ],
+    });
+
+    const result = generateGCode({
+      document: doc,
+      machineProfile: DEFAULT_MACHINE,
+      processProfile: ZAXIS_PROCESS,
+    });
+
+    expect(result.report.valid).toBe(true);
+    // Deterministic and bounded: the curve flattens to a finite set of G1 moves.
+    const drawMoves = result.gcode.split("\n").filter((l) => l.startsWith("G1"));
+    expect(drawMoves.length).toBeGreaterThan(0);
+    expect(drawMoves.length).toBeLessThan(5000);
+  });
+});
