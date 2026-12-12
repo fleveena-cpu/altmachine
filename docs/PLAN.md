@@ -71,17 +71,17 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **18%**
+Overall: **22%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 20 | 3/14 |
+| M1 MVP | Blocked | 25 | 3/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
-| R-01 Open one SVG or DXF into the Workspace | Not started | 14 | T-03, T-04, T-05, T-06, T-14 |
+| R-01 Open one SVG or DXF into the Workspace | Blocked | 29 | T-03, T-04, T-05, T-06, T-14 |
 | R-02 View mode: pan and zoom, plus a 2D dimension toggle | Not started | 0 | T-06, T-14 |
 | R-03 Edit mode on the same object's geometry and bounds | Not started | 0 | T-07, T-14 |
 | R-04 Machine profiles (type, work area, max feed, connection) | Not started | 0 | T-08, T-14 |
@@ -100,7 +100,7 @@ Overall: **18%**
 | T-02 | Design-system starter: tokens + base components + gallery | M1 | main (ux-reviewer) | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/6 |
 | T-03 | Document model in mm (paths, bounds, hash, units) | M1 | main (test-writer) | Done | 100 | 4/4 | - | https://github.com/fleveena-cpu/altmachine/pull/4 |
 | T-04 | SVG importer in a worker, with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
-| T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
+| T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | Blocked | 66 | 4/6 | - | - |
 | T-06 | Workspace View mode: open, pan, zoom, dimension toggle, all states | M1 | main | Not started | 0 | 0/7 | - | - |
 | T-07 | Edit mode on the same geometry: select, move, scale, rotate, delete, undo | M1 | main | Not started | 0 | 0/7 | - | - |
 | T-08 | Profile store + Profiles panel (machine + plotter settings) | M1 | main | Not started | 0 | 0/6 | - | - |
@@ -168,12 +168,12 @@ Overall: **18%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-05.1 DXF fixtures (entities, units, malformed) | Not started | 0 | - |
-| T-05.2 Entity conversion to the document model | Not started | 0 | - |
-| T-05.3 Units handling and import report | Not started | 0 | - |
-| T-05.4 Validation and size limits | Not started | 0 | - |
-| T-05.5 security-auditor review and dependency check of dxf-parser | Not started | 0 | - |
-| T-05.6 Definition of done verified - evidence: | Not started | 0 | - |
+| T-05.1 DXF fixtures (entities, units, malformed) | Done | 100 | - |
+| T-05.2 Entity conversion to the document model | Done | 100 | - |
+| T-05.3 Units handling and import report | Done | 100 | - |
+| T-05.4 Validation and size limits | Done | 100 | - |
+| T-05.5 security-auditor review and dependency check of dxf-parser | In progress | 0 | - |
+| T-05.6 Definition of done verified - evidence: `pnpm --filter @altmachine/core typecheck` passed; `npx vitest run src/import/dxf` 9/9 passed; full `npx vitest run` 43/43 passed; `npx eslint packages/core/src/import` clean; `npx prettier --check` clean; `pnpm plan --check` OK. Repo-wide `pnpm typecheck` fails only in `packages/ui` (pre-existing, unrelated: missing `node_modules`/react types, not touched by this task). | Blocked | 0 | - |
 
 </details>
 
