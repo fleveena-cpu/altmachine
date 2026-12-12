@@ -117,7 +117,20 @@ export function importDxf(source: string, sourceName: string): DxfImportResult {
     }
   }
 
-  const document = buildDocument({ sourceName, sourceUnit: units.unit, paths });
+  let document: Document;
+  try {
+    document = buildDocument({ sourceName, sourceUnit: units.unit, paths });
+  } catch (err) {
+    // buildDocument throws (e.g. RangeError from toMm) on non-finite
+    // coordinates that dxf-parser accepted. Honour the never-throws contract.
+    return {
+      ok: false,
+      error: {
+        code: "MALFORMED",
+        message: `DXF produced invalid geometry: ${err instanceof Error ? err.message : String(err)}`,
+      },
+    };
+  }
   const report: DxfImportReport = {
     unit: units.unit as "mm" | "in" | "cm",
     assumedMm: units.assumedMm,
@@ -128,18 +141,40 @@ export function importDxf(source: string, sourceName: string): DxfImportResult {
 }
 
 function checkEntityAndVertexLimits(dxf: IDxf): DxfImportError | null {
-  if (dxf.entities.length > MAX_ENTITY_COUNT) {
-    return {
-      code: "TOO_MANY_ENTITIES",
-      message: `DXF has ${dxf.entities.length} entities, exceeding the limit of ${MAX_ENTITY_COUNT}.`,
-    };
-  }
+  // Count both the top-level entities and the entities held inside blocks. The
+  // INSERT-limit walk scans block.entities, so a shallow INSERT into a block
+  // holding millions of entities would otherwise be CPU-expensive even with a
+  // low insert count. Bounding the total entity/vertex budget closes that gap.
+  let entityCount = dxf.entities.length;
   let vertexCount = 0;
-  for (const entity of dxf.entities) {
-    const vertices = (entity as unknown as { vertices?: unknown[] }).vertices;
+
+  const countVertices = (entity: unknown): void => {
+    const vertices = (entity as { vertices?: unknown[] }).vertices;
     if (Array.isArray(vertices)) {
       vertexCount += vertices.length;
     }
+  };
+
+  for (const entity of dxf.entities) {
+    countVertices(entity);
+  }
+
+  const blocks = dxf.blocks ?? {};
+  for (const blockName of Object.keys(blocks)) {
+    const block = blocks[blockName];
+    if (block && Array.isArray(block.entities)) {
+      entityCount += block.entities.length;
+      for (const entity of block.entities) {
+        countVertices(entity);
+      }
+    }
+  }
+
+  if (entityCount > MAX_ENTITY_COUNT) {
+    return {
+      code: "TOO_MANY_ENTITIES",
+      message: `DXF has ${entityCount} entities (including block definitions), exceeding the limit of ${MAX_ENTITY_COUNT}.`,
+    };
   }
   if (vertexCount > MAX_VERTEX_COUNT) {
     return {

@@ -3,7 +3,12 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { importDxf } from "./import";
-import { MAX_DXF_SOURCE_LENGTH, MAX_ENTITY_COUNT } from "./limits";
+import {
+  MAX_DXF_SOURCE_LENGTH,
+  MAX_ENTITY_COUNT,
+  MAX_INSERT_DEPTH,
+  MAX_SPLINE_POINTS,
+} from "./limits";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixturesDir = resolve(here, "../../../../../fixtures/dxf");
@@ -159,5 +164,114 @@ describe("importDxf", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error.code).toBe("INSERT_LIMIT");
+  });
+
+  it("rejects a non-cyclic INSERT chain deeper than the depth limit", () => {
+    // Build blocks B0 -> B1 -> ... -> Bn, each INSERTing the next, with a
+    // top-level INSERT of B0. The chain is acyclic but exceeds MAX_INSERT_DEPTH.
+    const depth = MAX_INSERT_DEPTH + 2;
+    const blocks: string[] = [];
+    for (let i = 0; i < depth; i++) {
+      const child = i < depth - 1 ? [`0`, `INSERT`, `2`, `B${i + 1}`] : [];
+      blocks.push(`0`, `BLOCK`, `2`, `B${i}`, ...child, `0`, `ENDBLK`);
+    }
+    const source = [
+      `0`,
+      `SECTION`,
+      `2`,
+      `BLOCKS`,
+      ...blocks,
+      `0`,
+      `ENDSEC`,
+      `0`,
+      `SECTION`,
+      `2`,
+      `ENTITIES`,
+      `0`,
+      `INSERT`,
+      `2`,
+      `B0`,
+      `10`,
+      `0.0`,
+      `20`,
+      `0.0`,
+      `30`,
+      `0.0`,
+      `0`,
+      `ENDSEC`,
+      `0`,
+      `EOF`,
+      ``,
+    ].join("\n");
+    const result = importDxf(source, "deep-insert.dxf");
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.code).toBe("INSERT_LIMIT");
+  });
+
+  it("counts entities inside block definitions toward the entity limit", () => {
+    // A single top-level INSERT references a block holding more than the entity
+    // limit. The INSERT count stays at 1, so only the block-entity accounting
+    // can reject this; without it the INSERT-limit walk would scan all of them.
+    const oneLine = "0\nLINE\n8\n0\n10\n0.0\n20\n0.0\n30\n0.0\n11\n1.0\n21\n0.0\n31\n0.0\n";
+    const source =
+      "0\nSECTION\n2\nBLOCKS\n0\nBLOCK\n2\nBIG\n" +
+      oneLine.repeat(MAX_ENTITY_COUNT + 1) +
+      "0\nENDBLK\n0\nENDSEC\n" +
+      "0\nSECTION\n2\nENTITIES\n0\nINSERT\n2\nBIG\n10\n0.0\n20\n0.0\n30\n0.0\n0\nENDSEC\n0\nEOF\n";
+    const result = importDxf(source, "big-block.dxf");
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.code).toBe("TOO_MANY_ENTITIES");
+  }, 20_000);
+
+  it("skips a SPLINE whose point count exceeds the limit rather than hanging", () => {
+    const points: string[] = ["0", "SECTION", "2", "ENTITIES", "0", "SPLINE", "8", "0"];
+    for (let i = 0; i <= MAX_SPLINE_POINTS; i++) {
+      points.push("10", String(i % 100), "20", String((i * 2) % 100));
+    }
+    points.push("0", "ENDSEC", "0", "EOF", "");
+    const source = points.join("\n");
+    const result = importDxf(source, "huge-spline.dxf");
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    // Over-large spline is skipped, never expanded into geometry.
+    expect(result.document.paths).toHaveLength(0);
+    expect(result.report.skipped.some((s) => s.entityType === "SPLINE")).toBe(true);
+  });
+
+  it("does not throw on a high-degree SPLINE (degree is capped)", () => {
+    const source = [
+      "0",
+      "SECTION",
+      "2",
+      "ENTITIES",
+      "0",
+      "SPLINE",
+      "8",
+      "0",
+      "71",
+      "9999", // absurd degree; must be capped, not used to build huge knot math
+      "10",
+      "0.0",
+      "20",
+      "0.0",
+      "10",
+      "1.0",
+      "20",
+      "1.0",
+      "10",
+      "2.0",
+      "20",
+      "0.0",
+      "0",
+      "ENDSEC",
+      "0",
+      "EOF",
+      "",
+    ].join("\n");
+    expect(() => importDxf(source, "high-degree-spline.dxf")).not.toThrow();
+    const result = importDxf(source, "high-degree-spline.dxf");
+    expect(result.ok).toBe(true);
   });
 });
