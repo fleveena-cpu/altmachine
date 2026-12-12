@@ -97,7 +97,7 @@ Overall: **13%**
 | Task | Title | Milestone | Owner | Status | % | Activities done/total | Blocked reason | PR |
 |---|---|---|---|---|---|---|---|---|
 | T-01 | Walking skeleton: Tauri + React + CI + health + logging | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/1 |
-| T-02 | Design-system starter: tokens + base components + gallery | M1 | main (ux-reviewer) | Done | 100 | 6/6 | - | - |
+| T-02 | Design-system starter: tokens + base components + gallery | M1 | main (ux-reviewer) | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/6 |
 | T-03 | Document model in mm (paths, bounds, hash, units) | M1 | main (test-writer) | Not started | 0 | 0/4 | - | - |
 | T-04 | SVG importer in a worker, with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
 | T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
