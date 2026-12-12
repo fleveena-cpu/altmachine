@@ -71,17 +71,17 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **13%**
+Overall: **18%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 15 | 2/14 |
+| M1 MVP | In progress | 20 | 3/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
-| R-01 Open one SVG or DXF into the Workspace | Not started | 0 | T-03, T-04, T-05, T-06, T-14 |
+| R-01 Open one SVG or DXF into the Workspace | Not started | 14 | T-03, T-04, T-05, T-06, T-14 |
 | R-02 View mode: pan and zoom, plus a 2D dimension toggle | Not started | 0 | T-06, T-14 |
 | R-03 Edit mode on the same object's geometry and bounds | Not started | 0 | T-07, T-14 |
 | R-04 Machine profiles (type, work area, max feed, connection) | Not started | 0 | T-08, T-14 |
@@ -98,7 +98,7 @@ Overall: **13%**
 |---|---|---|---|---|---|---|---|---|
 | T-01 | Walking skeleton: Tauri + React + CI + health + logging | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/1 |
 | T-02 | Design-system starter: tokens + base components + gallery | M1 | main (ux-reviewer) | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/6 |
-| T-03 | Document model in mm (paths, bounds, hash, units) | M1 | main (test-writer) | Not started | 0 | 0/4 | - | - |
+| T-03 | Document model in mm (paths, bounds, hash, units) | M1 | main (test-writer) | Done | 100 | 4/4 | - | https://github.com/fleveena-cpu/altmachine/pull/4 |
 | T-04 | SVG importer in a worker, with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
 | T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
 | T-06 | Workspace View mode: open, pan, zoom, dimension toggle, all states | M1 | main | Not started | 0 | 0/7 | - | - |
@@ -144,10 +144,10 @@ Overall: **13%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-03.1 Write failing tests for document, bounds and hash | Not started | 0 | - |
-| T-03.2 Document, Path and segment types with mm-only lengths | Not started | 0 | - |
-| T-03.3 Stable document hash | Not started | 0 | - |
-| T-03.4 Definition of done verified - evidence: | Not started | 0 | - |
+| T-03.1 Write failing tests for document, bounds and hash - document.test.ts covers unit conversion, bounds, and 5 hash scenarios (equal, coord change, path/layer change, stability) | Done | 100 | - |
+| T-03.2 Document, Path and segment types with mm-only lengths - segment.ts (Move/Line/Cubic), path.ts (Path/RawPath), document.ts buildDocument + computeBounds | Done | 100 | - |
+| T-03.3 Stable document hash - hashDocument in document.ts using dependency-free FNV-1a 64-bit over stable JSON (no node:crypto, so the pure package needs no built-in module) | Done | 100 | - |
+| T-03.4 Definition of done verified - evidence: pnpm test (18/18 pass), pnpm typecheck (all 3 packages pass), pnpm lint (clean), pnpm format:check (clean), pnpm plan --check green; code-reviewer APPROVED after a fix round (see Notes) | Done | 100 | - |
 
 </details>
 
@@ -339,6 +339,7 @@ Overall: **13%**
 | D-04 | 2026-12-12 | Gate B: plan approved (MVP roster, skeleton, guardrails, tasks T-01..T-17, git setup); folder E:\CodeWorkspace\AltMachine                                 | Owner (decision card + message)             |
 | D-05 | 2026-12-12 | PRs approved by code-reviewer with an "APPROVED by code-reviewer" comment; branch protection requires 0 approvals; no remote error tracking (offline app) | Owner (message) / Gate B                    |
 | D-06 | 2026-12-12 | TypeScript 6.0 instead of 7: typescript-eslint 8.75 supports TypeScript below 6.1 only                                                                    | Scaffold build (inside Gate B stack intent) |
+| D-07 | 2026-12-12 | Document.bounds is derived via computeBounds(doc), not a stored field: can never go stale relative to geometry; ARCHITECTURE.md updated to match T-03's code-reviewer finding | Owner (chat approval) |
 
 ## Change log
 

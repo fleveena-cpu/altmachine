@@ -11,6 +11,9 @@ release/
 # live plan view (generated)
 .plan/
 
+# other agents' parallel git worktrees
+.claude/worktrees/
+
 # env and secrets
 .env
 .env.*
