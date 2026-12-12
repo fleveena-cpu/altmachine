@@ -16,6 +16,9 @@ export function parsePathData(
 ): { segments: Segment[]; truncated: boolean } {
   const segments: Segment[] = [];
   const tokenRe = /([MLHVCSQTAZmlhvcsqtaz])|(-?\d*\.?\d+(?:e-?\d+)?)/g;
+  // A token is a command only if it is exactly a command letter. Testing for
+  // "any letter" would misread the "e" in an exponent token like "1e-5".
+  const isCmd = (t: string): boolean => /^[MLHVCSQTAZmlhvcsqtaz]$/.test(t);
   const tokens: string[] = [];
   let m: RegExpExecArray | null;
   while ((m = tokenRe.exec(d)) !== null) {
@@ -36,8 +39,15 @@ export function parsePathData(
     const out: number[] = [];
     for (let k = 0; k < count; k++) {
       const t = tokens[i];
-      if (t === undefined || /[A-Za-z]/.test(t)) break;
-      out.push(Number(t));
+      if (t === undefined || isCmd(t)) break;
+      const n = Number(t);
+      // Reject non-finite coordinates (e.g. "1e999" -> Infinity). Consume the
+      // bad token so the outer loop cannot spin on it, then stop this run.
+      if (!Number.isFinite(n)) {
+        i++;
+        break;
+      }
+      out.push(n);
       i++;
     }
     return out;
@@ -59,11 +69,14 @@ export function parsePathData(
     }
     const t = tokens[i];
     let cmd: string;
-    if (/[A-Za-z]/.test(t)) {
+    if (isCmd(t)) {
       cmd = t;
       i++;
     } else {
       // Implicit repeat of the previous command (common for L and C runs).
+      // Z/z consumes no numbers, so a stray number after a closepath must not
+      // re-run Z (that would spin until maxSegments). Stop the path instead.
+      if (lastCmd === "Z" || lastCmd === "z") break;
       cmd = lastCmd === "M" ? "L" : lastCmd === "m" ? "l" : lastCmd;
       if (!cmd) break;
     }

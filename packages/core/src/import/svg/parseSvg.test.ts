@@ -238,3 +238,57 @@ describe("parseSvg - rejects malformed, oversized and hostile input without exec
     }
   });
 });
+
+describe("parseSvg - resists coordinate amplification and non-finite values", () => {
+  it("does not amplify a stray number after a closepath (Z) into many segments", () => {
+    // "Z5 5 5 ..." must not re-run Z for each orphan number; parsing stops.
+    const d = `M0 0 L10 10 Z${" 5".repeat(1000)}`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="${d}" /></svg>`;
+    const result = importSvg({ sourceName: "z-amp.svg", svgText: svg });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    // move + line + close-line only; the orphan numbers after Z are ignored.
+    expect(result.document.paths[0].segments).toHaveLength(3);
+  });
+
+  it("drops non-finite path coordinates instead of emitting Infinity", () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M0 0 L1e999 0 L10 10" /></svg>`;
+    const result = importSvg({ sourceName: "inf-path.svg", svgText: svg });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    for (const seg of result.document.paths[0].segments) {
+      for (const value of Object.values(seg)) {
+        if (typeof value === "number") expect(Number.isFinite(value)).toBe(true);
+      }
+    }
+  });
+
+  it("parses scientific-notation coordinates (exponent is not read as a command)", () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M0 0 L1e1 2e1" /></svg>`;
+    const result = importSvg({ sourceName: "exp.svg", svgText: svg });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const segs = result.document.paths[0].segments;
+    const last = segs[segs.length - 1];
+    // 1e1 and 2e1 parsed as 10 and 20 px, then converted to mm at 96dpi.
+    const k = 25.4 / 96;
+    expect(last.type).toBe("line");
+    if (last.type === "line") {
+      expect(last.x).toBeCloseTo(10 * k, 6);
+      expect(last.y).toBeCloseTo(20 * k, 6);
+    }
+  });
+
+  it("drops a non-finite transform value instead of propagating Infinity to bounds", () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="scale(1e999)"><rect x="0" y="0" width="10" height="10" /></g></svg>`;
+    const result = importSvg({ sourceName: "inf-transform.svg", svgText: svg });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const bounds = computeBounds(result.document);
+    expect(bounds).not.toBeNull();
+    if (bounds) {
+      expect(Number.isFinite(bounds.maxX)).toBe(true);
+      expect(Number.isFinite(bounds.maxY)).toBe(true);
+    }
+  });
+});

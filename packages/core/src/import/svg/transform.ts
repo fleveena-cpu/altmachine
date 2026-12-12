@@ -23,7 +23,9 @@ export function apply(m: Matrix, x: number, y: number): { x: number; y: number }
 const NUM = /-?\d*\.?\d+(?:e-?\d+)?/gi;
 
 function nums(s: string): number[] {
-  return (s.match(NUM) ?? []).map(Number);
+  // Drop non-finite values (e.g. "1e999" -> Infinity) so a malformed transform
+  // cannot push Infinity/NaN into the matrix and then into every coordinate.
+  return (s.match(NUM) ?? []).map(Number).filter((n) => Number.isFinite(n));
 }
 
 /**
