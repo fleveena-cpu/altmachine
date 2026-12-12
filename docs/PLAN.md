@@ -123,7 +123,7 @@ Overall: **6%**
 | T-01.3 Unit, cargo and Playwright smoke tests (axe) | Done | 100 | - |
 | T-01.4 CI and release workflows | Done | 100 | - |
 | T-01.5 Verify on Windows (install, tests, bundle, self-check) | Done | 100 | - |
-| T-01.6 Definition of done verified - evidence: | Done | 100 | - |
+| T-01.6 Definition of done verified - evidence: pnpm check, cargo fmt/clippy/test, e2e (axe) and Tauri build/self-check all green; code-reviewer APPROVED PR #1; CI green on main | Done | 100 | - |
 
 </details>
 
