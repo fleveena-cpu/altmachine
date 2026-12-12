@@ -1,0 +1,52 @@
+# Design system
+
+Tokens: `packages/ui/src/tokens.css` (CSS custom properties, prefix `--am-`).
+Components: `packages/ui/src/components/`, exported from `@altmachine/ui`. Built on React Aria Components.
+Icons: Lucide (`lucide-react`), added in T-02.
+
+## Tokens
+
+| Group          | Tokens                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| Colour roles   | bg, surface, text, text-muted, border, primary, on-primary, success, warning, danger, focus |
+| Type           | font-family, font-mono, font-size-sm/md/lg/xl, line-height                                  |
+| Spacing        | space-1 (4px), 2, 3, 4, 6, 8 (32px)                                                         |
+| Radius, shadow | radius-sm, radius-md, shadow-1                                                              |
+| Breakpoints    | bp-md 1366px, bp-lg 1920px                                                                  |
+
+The palette is a neutral placeholder that meets WCAG 2.2 AA. Brand values replace it in M3 without code changes.
+
+## Base components
+
+| Component                           | Status   | Use when                                                                    |
+| ----------------------------------- | -------- | --------------------------------------------------------------------------- |
+| PageShell                           | skeleton | The app layout: header, main canvas, side panel, status bar                 |
+| Button                              | skeleton | Any action. `primary` for the main action of a panel, otherwise `secondary` |
+| StatusBadge                         | skeleton | Any status. Always symbol + text, never colour alone                        |
+| EmptyState                          | skeleton | A panel or the canvas with nothing to show yet                              |
+| Panel                               | skeleton | A titled section in the side panel                                          |
+| IconButton                          | T-02     | Toolbar actions with an icon and an accessible label                        |
+| ToggleGroup                         | T-02     | View/Edit toggle, dimension toggle                                          |
+| TextField, NumberField (with units) | T-02     | Profile fields; NumberField shows mm or mm/min                              |
+| Select                              | T-02     | Machine and profile pickers, port picker                                    |
+| Dialog                              | T-02     | Confirmations (discard edits, stop job)                                     |
+| Toast                               | T-02     | Non-blocking results (saved, sent)                                          |
+| ProgressBar                         | T-02     | Import, generation and streaming progress                                   |
+| Tabs                                | T-02     | Side-panel switching between S-02..S-05                                     |
+
+A component gallery page (`/gallery` in dev mode) is part of T-02.
+
+## UX rules (also in CLAUDE.md)
+
+- Feature code uses tokens and base components only: no raw colours or sizes, no one-off components.
+  ESLint blocks raw colour literals in `apps/`; code-reviewer and ux-reviewer check sizes.
+- A missing component is added here first, as its own activity in the same task.
+- Every screen implements all states in SCREENS.md.
+- Semantic markup, keyboard access for every action, visible focus, a label on every input, text alternatives for images.
+- e2e tests run axe (WCAG 2.2 AA tags) on every M1 screen state and save screenshots at both sizes; /finish attaches them to the PR.
+- A change to a flow or screen updates USER_FLOWS.md or SCREENS.md in the same PR.
+
+## Deferred to M3 Polish
+
+Brand palette, typography and logo; dark mode; illustrations; motion and micro-interactions; pixel refinement.
+Not polish (fix in M1 as bugs): unreadable text, broken layout at a supported size, failed axe check, missing state, confusing flow.

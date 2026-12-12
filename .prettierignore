@@ -1,0 +1,11 @@
+node_modules
+dist
+target
+pnpm-lock.yaml
+apps/desktop/src-tauri/gen
+.plan
+playwright-report
+test-results
+fixtures
+docs/PLAN.md
+docs/tasks

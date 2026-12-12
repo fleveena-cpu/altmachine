@@ -1,0 +1,48 @@
+//! AltMachine backend. Owns everything that touches the OS: profiles, machine link, logs.
+//! The UI talks to it only through the typed commands below (docs/ARCHITECTURE.md, Interfaces).
+
+mod health;
+mod logging;
+mod paths;
+
+struct AppState {
+    run_id: String,
+}
+
+#[tauri::command]
+fn health(state: tauri::State<'_, AppState>) -> health::Health {
+    let report = health::check(&paths::log_dir(), &state.run_id);
+    tracing::info!(status = %report.status, "health check");
+    report
+}
+
+#[tauri::command]
+fn log_frontend_error(message: String) {
+    let message: String = message.chars().take(2000).collect();
+    tracing::error!(target: "ui", %message, "frontend error");
+}
+
+/// Run the health check without a window. Exit code 0 when healthy, 1 otherwise.
+pub fn self_check() -> i32 {
+    let report = health::check(&paths::log_dir(), &logging::run_id());
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&report).unwrap_or_default()
+    );
+    if report.status == "ok" { 0 } else { 1 }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let log_dir = paths::log_dir();
+    let run_id = logging::run_id();
+    let _guard = logging::init(&log_dir);
+    logging::install_panic_hook(log_dir, run_id.clone());
+    tracing::info!(run_id = %run_id, version = env!("CARGO_PKG_VERSION"), "starting");
+
+    tauri::Builder::default()
+        .manage(AppState { run_id })
+        .invoke_handler(tauri::generate_handler![health, log_frontend_error])
+        .run(tauri::generate_context!())
+        .expect("error while running AltMachine");
+}

@@ -1,0 +1,42 @@
+# Git hooks (cross-platform). Installed by `pnpm install` (lefthook postinstall) or `pnpm exec lefthook install`.
+pre-commit:
+  parallel: true
+  commands:
+    lint:
+      glob: "*.{ts,tsx,js,mjs}"
+      run: pnpm exec eslint --max-warnings=0 {staged_files}
+    format:
+      glob: "*.{ts,tsx,js,mjs,json,css,md,yml,yaml}"
+      run: pnpm exec prettier --check {staged_files}
+    typecheck:
+      glob: "*.{ts,tsx}"
+      run: pnpm typecheck
+    unit:
+      glob: "*.{ts,tsx}"
+      run: pnpm test
+    rustfmt:
+      glob: "*.rs"
+      run: pnpm rust:fmt
+    plan:
+      glob: "docs/**/*.md"
+      run: pnpm plan --check
+
+pre-push:
+  commands:
+    plan:
+      run: pnpm plan --check
+
+post-checkout:
+  commands:
+    plan-live:
+      run: node scripts/plan.mjs --live
+
+post-merge:
+  commands:
+    plan-live:
+      run: node scripts/plan.mjs --live
+
+post-commit:
+  commands:
+    plan-live:
+      run: node scripts/plan.mjs --live

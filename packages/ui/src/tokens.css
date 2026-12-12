@@ -1,0 +1,69 @@
+/*
+ * AltMachine design tokens (T-02 completes this set; see docs/ux/DESIGN_SYSTEM.md).
+ * Neutral placeholder palette that meets WCAG 2.2 AA contrast. Brand values replace
+ * these in the Polish milestone (M3) without code changes. Feature code uses var(--am-*) only.
+ */
+:root {
+  /* colour roles */
+  --am-color-bg: #f6f7f9;
+  --am-color-surface: #ffffff;
+  --am-color-text: #1b1f24;
+  --am-color-text-muted: #4f5866;
+  --am-color-border: #c9ced6;
+  --am-color-primary: #1f5fbf;
+  --am-color-on-primary: #ffffff;
+  --am-color-success: #1a7f37;
+  --am-color-warning: #9a6700;
+  --am-color-danger: #c62828;
+  --am-color-focus: #0b57d0;
+
+  /* type */
+  --am-font-family: system-ui, "Segoe UI", Ubuntu, "Noto Sans", sans-serif;
+  --am-font-mono: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+  --am-font-size-sm: 0.8125rem;
+  --am-font-size-md: 0.9375rem;
+  --am-font-size-lg: 1.125rem;
+  --am-font-size-xl: 1.5rem;
+  --am-line-height: 1.45;
+
+  /* spacing, radius, shadow */
+  --am-space-1: 4px;
+  --am-space-2: 8px;
+  --am-space-3: 12px;
+  --am-space-4: 16px;
+  --am-space-6: 24px;
+  --am-space-8: 32px;
+  --am-radius-sm: 4px;
+  --am-radius-md: 6px;
+  --am-shadow-1: 0 1px 2px rgb(0 0 0 / 0.12);
+
+  /* breakpoints (reference only; supported sizes 1366x768 and up) */
+  --am-bp-md: 1366px;
+  --am-bp-lg: 1920px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--am-color-bg);
+  color: var(--am-color-text);
+  font-family: var(--am-font-family);
+  font-size: var(--am-font-size-md);
+  line-height: var(--am-line-height);
+}
+
+:focus-visible {
+  outline: 3px solid var(--am-color-focus);
+  outline-offset: 2px;
+}

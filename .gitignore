@@ -1,0 +1,26 @@
+# dependencies and build output
+node_modules/
+dist/
+target/
+apps/desktop/src-tauri/gen/schemas/
+coverage/
+playwright-report/
+test-results/
+release/
+
+# live plan view (generated)
+.plan/
+
+# env and secrets
+.env
+.env.*
+!.env.example
+!apps/desktop/.env.e2e
+*.pem
+*.key
+
+# local settings and OS files
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+*.log
