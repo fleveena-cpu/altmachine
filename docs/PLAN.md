@@ -98,7 +98,7 @@ Overall: **11%**
 |---|---|---|---|---|---|---|---|---|
 | T-01 | Walking skeleton: Tauri + React + CI + health + logging | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/1 |
 | T-02 | Design-system starter: tokens + base components + gallery | M1 | main (ux-reviewer) | Not started | 0 | 0/6 | - | - |
-| T-03 | Document model in mm (paths, bounds, hash, units) | M1 | main (test-writer) | Done | 100 | 4/4 | - | - |
+| T-03 | Document model in mm (paths, bounds, hash, units) | M1 | main (test-writer) | Done | 100 | 4/4 | - | https://github.com/fleveena-cpu/altmachine/pull/4 |
 | T-04 | SVG importer in a worker, with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
 | T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
 | T-06 | Workspace View mode: open, pan, zoom, dimension toggle, all states | M1 | main | Not started | 0 | 0/7 | - | - |
