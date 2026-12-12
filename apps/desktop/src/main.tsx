@@ -4,6 +4,17 @@ import "@altmachine/ui/src/tokens.css";
 import App from "./App";
 import { logFrontendError } from "./lib/ipc";
 
+// Dev-only component gallery (docs/ux/DESIGN_SYSTEM.md, T-02). Reachable only when Vite
+// runs in dev mode (`pnpm dev:mock`, `pnpm dev:web`); `import.meta.env.DEV` is false in a
+// production build, so this branch and the Gallery module are dropped from the bundle.
+async function renderRoot(): Promise<React.ReactElement> {
+  if (import.meta.env.DEV && window.location.pathname === "/gallery") {
+    const { default: Gallery } = await import("./gallery/Gallery");
+    return <Gallery />;
+  }
+  return <App />;
+}
+
 async function start() {
   if (import.meta.env.VITE_MOCK_IPC === "true") {
     const { installMocks } = await import("./mocks");
@@ -16,10 +27,9 @@ async function start() {
     (e) => void logFrontendError(String(e.reason)).catch(() => {}),
   );
 
+  const root = await renderRoot();
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-    <React.StrictMode>
-      <App />
-    </React.StrictMode>,
+    <React.StrictMode>{root}</React.StrictMode>,
   );
 }
 

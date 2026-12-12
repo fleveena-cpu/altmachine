@@ -71,11 +71,11 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **6%**
+Overall: **13%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 7 | 1/14 |
+| M1 MVP | In progress | 15 | 2/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
@@ -97,7 +97,7 @@ Overall: **6%**
 | Task | Title | Milestone | Owner | Status | % | Activities done/total | Blocked reason | PR |
 |---|---|---|---|---|---|---|---|---|
 | T-01 | Walking skeleton: Tauri + React + CI + health + logging | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/1 |
-| T-02 | Design-system starter: tokens + base components + gallery | M1 | main (ux-reviewer) | Not started | 0 | 0/6 | - | - |
+| T-02 | Design-system starter: tokens + base components + gallery | M1 | main (ux-reviewer) | Done | 100 | 6/6 | - | - |
 | T-03 | Document model in mm (paths, bounds, hash, units) | M1 | main (test-writer) | Not started | 0 | 0/4 | - | - |
 | T-04 | SVG importer in a worker, with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
 | T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
@@ -131,12 +131,12 @@ Overall: **6%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-02.1 Complete tokens (colour roles, type, spacing, radius, shadow) with contrast check | Not started | 0 | - |
-| T-02.2 IconButton, ToggleGroup, Tabs, Select | Not started | 0 | - |
-| T-02.3 TextField and NumberField with units, Dialog, Toast, ProgressBar | Not started | 0 | - |
-| T-02.4 Gallery page with every component state | Not started | 0 | - |
-| T-02.5 axe check on the gallery at both sizes | Not started | 0 | - |
-| T-02.6 Definition of done verified - evidence: | Not started | 0 | - |
+| T-02.1 Complete tokens (colour roles, type, spacing, radius, shadow) with contrast check | Done | 100 | 1/1 |
+| T-02.2 IconButton, ToggleGroup, Tabs, Select | Done | 100 | 1/1 |
+| T-02.3 TextField and NumberField with units, Dialog, Toast, ProgressBar | Done | 100 | 1/1 |
+| T-02.4 Gallery page with every component state | Done | 100 | 1/1 |
+| T-02.5 axe check on the gallery at both sizes | Done | 100 | 1/1 |
+| T-02.6 Definition of done verified - evidence: pnpm lint/format:check/typecheck/test/test:e2e/plan --check all green (see Notes for full detail) | Done | 100 | 1/1 |
 
 </details>
 
