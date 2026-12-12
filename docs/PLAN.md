@@ -100,7 +100,7 @@ Overall: **22%**
 | T-02 | Design-system starter: tokens + base components + gallery | M1 | main (ux-reviewer) | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/6 |
 | T-03 | Document model in mm (paths, bounds, hash, units) | M1 | main (test-writer) | Done | 100 | 4/4 | - | https://github.com/fleveena-cpu/altmachine/pull/4 |
 | T-04 | SVG importer in a worker, with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
-| T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | Blocked | 66 | 4/6 | - | - |
+| T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | Blocked | 66 | 4/6 | - | https://github.com/fleveena-cpu/altmachine/pull/9 |
 | T-06 | Workspace View mode: open, pan, zoom, dimension toggle, all states | M1 | main | Not started | 0 | 0/7 | - | - |
 | T-07 | Edit mode on the same geometry: select, move, scale, rotate, delete, undo | M1 | main | Not started | 0 | 0/7 | - | - |
 | T-08 | Profile store + Profiles panel (machine + plotter settings) | M1 | main | Not started | 0 | 0/6 | - | - |
