@@ -72,7 +72,9 @@ export function sampleUniformBSpline(
   const n = controlPoints.length;
   if (n === 0) return [];
   if (n === 1) return [controlPoints[0]];
-  const d = Math.min(Math.max(1, degree), n - 1);
+  // Cap degree to a realistic maximum (real DXF splines are degree ≤ 3; cap at 10 for safety).
+  // This prevents DoS from high-degree splines with many control points (O(d²) per sample).
+  const d = Math.min(Math.max(1, Math.min(degree, 10)), n - 1);
   // Uniform open knot vector (clamped), length n + d + 1.
   const knotCount = n + d + 1;
   const knots: number[] = [];

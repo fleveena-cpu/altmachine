@@ -161,6 +161,7 @@ function checkInsertLimits(dxf: IDxf): DxfImportError | null {
 
   function depthOf(blockName: string, seen: Set<string>): number {
     if (seen.has(blockName)) return MAX_INSERT_DEPTH + 1; // cycle: force rejection
+    if (insertCount > MAX_INSERT_COUNT) return MAX_INSERT_DEPTH + 1; // early exit for wide/deep trees
     const block = blocks[blockName];
     if (!block || !Array.isArray(block.entities)) return 0;
     const nextSeen = new Set(seen).add(blockName);
@@ -168,6 +169,7 @@ function checkInsertLimits(dxf: IDxf): DxfImportError | null {
     for (const entity of block.entities) {
       if (entity.type === "INSERT") {
         insertCount += 1;
+        if (insertCount > MAX_INSERT_COUNT) return MAX_INSERT_DEPTH + 1; // early exit
         const childName = (entity as unknown as { name?: string }).name;
         if (childName) {
           maxChildDepth = Math.max(maxChildDepth, 1 + depthOf(childName, nextSeen));
