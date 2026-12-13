@@ -71,21 +71,21 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **47%**
+Overall: **52%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 53 | 5/14 |
+| M1 MVP | In progress | 58 | 8/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
-| R-01 Open one SVG or DXF into the Workspace | Not started | 74 | T-03, T-04, T-05, T-06, T-14 |
+| R-01 Open one SVG or DXF into the Workspace | Not started | 85 | T-03, T-04, T-05, T-06, T-14 |
 | R-02 View mode: pan and zoom, plus a 2D dimension toggle | Not started | 63 | T-06, T-14 |
 | R-03 Edit mode on the same object's geometry and bounds | Not started | 0 | T-07, T-14 |
-| R-04 Machine profiles (type, work area, max feed, connection) | Not started | 50 | T-08, T-14 |
-| R-05 Plotter process settings | Not started | 50 | T-08, T-14 |
+| R-04 Machine profiles (type, work area, max feed, connection) | Not started | 60 | T-08, T-14 |
+| R-05 Plotter process settings | Not started | 60 | T-08, T-14 |
 | R-06 Generate G-code with mandatory safety checks | Not started | 33 | T-09, T-10, T-14 |
 | R-07 Edit G-code with a toolpath preview | Not started | 0 | T-10, T-14 |
 | R-08 Send over USB serial or network | Not started | 0 | T-11, T-12, T-13, T-14 |
@@ -99,11 +99,11 @@ Overall: **47%**
 | T-01 | Walking skeleton: Tauri + React + CI + health + logging | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/1 |
 | T-02 | Design-system starter: tokens + base components + gallery | M1 | main (ux-reviewer) | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/6 |
 | T-03 | Document model in mm (paths, bounds, hash, units) | M1 | main (test-writer) | Done | 100 | 4/4 | - | https://github.com/fleveena-cpu/altmachine/pull/4 |
-| T-04 | SVG importer in a worker, with validation and size limits | M1 | main (security-auditor) | In progress | 66 | 4/6 | - | https://github.com/fleveena-cpu/altmachine/pull/8 |
-| T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | In progress | 83 | 5/6 | - | https://github.com/fleveena-cpu/altmachine/pull/9 |
+| T-04 | SVG importer in a worker, with validation and size limits | M1 | main (security-auditor) | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/8 |
+| T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/9 |
 | T-06 | Workspace View mode: open, pan, zoom, dimension toggle, all states | M1 | main | Done | 100 | 7/7 | - | - |
 | T-07 | Edit mode on the same geometry: select, move, scale, rotate, delete, undo | M1 | main | Not started | 0 | 0/7 | - | - |
-| T-08 | Profile store + Profiles panel (machine + plotter settings) | M1 | main | In progress | 83 | 5/6 | - | - |
+| T-08 | Profile store + Profiles panel (machine + plotter settings) | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/10 |
 | T-09 | Plotter G-code generator + safety checks + golden files | M1 | main (test-writer) | Done | 100 | 5/5 | - | - |
 | T-10 | G-code panel: CodeMirror editor, toolpath preview, re-check | M1 | main | Not started | 0 | 0/6 | - | - |
 | T-11 | Machine link transports: serial port list/open, TCP, file write | M1 | main (security-auditor) | Not started | 0 | 0/5 | - | - |
@@ -159,8 +159,8 @@ Overall: **47%**
 | T-04.2 Parser and unit conversion to the document model | Done | 100 | - |
 | T-04.3 Validation, size limits and safe handling of external references | Done | 100 | - |
 | T-04.4 Worker wrapper with progress and cancel | Done | 100 | - |
-| T-04.5 security-auditor review of the parser (self-review done, see Notes; real review pending) | In progress | 0 | - |
-| T-04.6 Definition of done verified - evidence: see Notes below (lint/format/typecheck/test/plan all green; PR open, not merged pending T-04.5) | In progress | 0 | - |
+| T-04.5 security-auditor review of the parser (APPROVE; medium/low findings fixed - see Notes) | Done | 100 | - |
+| T-04.6 Definition of done verified - evidence: merged to main in PR #8; code-reviewer APPROVED; security-auditor APPROVED; lint/format/typecheck/test/e2e/rust/plan all green in CI on Windows and Linux | Done | 100 | - |
 
 </details>
 
@@ -173,7 +173,7 @@ Overall: **47%**
 | T-05.3 Units handling and import report | Done | 100 | - |
 | T-05.4 Validation and size limits | Done | 100 | - |
 | T-05.5 security-auditor review and dependency check of dxf-parser | Done | 100 | - |
-| T-05.6 Definition of done verified - evidence: `pnpm --filter @altmachine/core typecheck` passed; `npx vitest run src/import/dxf` 9/9 passed; full `npx vitest run` 43/43 passed; `npx eslint packages/core/src/import` clean; `npx prettier --check` clean; `pnpm plan --check` OK. Repo-wide `pnpm typecheck` fails only in `packages/ui` (pre-existing, unrelated: missing `node_modules`/react types, not touched by this task). | In progress | 0 | - |
+| T-05.6 Definition of done verified - evidence: merged to main in PR #9; code-reviewer APPROVED; security-auditor APPROVED; lint/format/typecheck/test/e2e/rust/plan all green in CI on Windows and Linux | Done | 100 | - |
 
 </details>
 
@@ -214,7 +214,7 @@ Overall: **47%**
 | T-08.3 Profiles panel UI | Done | 100 | - |
 | T-08.4 All states from SCREENS.md implemented | Done | 100 | - |
 | T-08.5 axe check passes in e2e (both sizes, screenshots saved) | Done | 100 | - |
-| T-08.6 Definition of done verified - evidence: | In progress | 0 | - |
+| T-08.6 Definition of done verified - evidence: merged to main in PR #10; code-reviewer APPROVED; security-auditor APPROVED; lint/format/typecheck/test/e2e (axe both sizes)/rust/plan all green in CI on Windows and Linux | Done | 100 | - |
 
 </details>
 
