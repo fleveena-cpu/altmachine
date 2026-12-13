@@ -71,11 +71,11 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **65%**
+Overall: **67%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 73 | 9/14 |
+| M1 MVP | In progress | 74 | 10/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
@@ -86,8 +86,8 @@ Overall: **65%**
 | R-03 Edit mode on the same object's geometry and bounds | Not started | 63 | T-07, T-14 |
 | R-04 Machine profiles (type, work area, max feed, connection) | Not started | 60 | T-08, T-14 |
 | R-05 Plotter process settings | Not started | 60 | T-08, T-14 |
-| R-06 Generate G-code with mandatory safety checks | Not started | 66 | T-09, T-10, T-14 |
-| R-07 Edit G-code with a toolpath preview | Not started | 50 | T-10, T-14 |
+| R-06 Generate G-code with mandatory safety checks | Not started | 73 | T-09, T-10, T-14 |
+| R-07 Edit G-code with a toolpath preview | Not started | 60 | T-10, T-14 |
 | R-08 Send over USB serial or network | Not started | 0 | T-11, T-12, T-13, T-14 |
 | R-09 Save G-code for an SD card | Not started | 0 | T-11, T-13, T-14 |
 | R-10 Load an image and convert it to vector | Not started | 0 | - |
@@ -105,7 +105,7 @@ Overall: **65%**
 | T-07 | Edit mode on the same geometry: select, move, scale, rotate, delete, undo | M1 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/13 |
 | T-08 | Profile store + Profiles panel (machine + plotter settings) | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/10 |
 | T-09 | Plotter G-code generator + safety checks + golden files | M1 | main (test-writer) | Done | 100 | 5/5 | - | - |
-| T-10 | G-code panel: CodeMirror editor, toolpath preview, re-check | M1 | main | In progress | 83 | 5/6 | - | - |
+| T-10 | G-code panel: CodeMirror editor, toolpath preview, re-check | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/15 |
 | T-11 | Machine link transports: serial port list/open, TCP, file write | M1 | main (security-auditor) | Not started | 0 | 0/5 | - | - |
 | T-12 | GRBL streamer: character counting, hold/resume/reset, status, alarms; fake GRBL | M1 | main (test-writer) | Not started | 0 | 0/5 | - | - |
 | T-13 | Send panel: connect, progress, hold/stop, alarms, Linux dialout hint, Save for SD | M1 | main | Not started | 0 | 0/6 | - | - |
@@ -239,7 +239,7 @@ Overall: **65%**
 | T-10.3 Re-check on edit and warning list | Done | 100 | - |
 | T-10.4 All states from SCREENS.md implemented | Done | 100 | - |
 | T-10.5 axe check passes in e2e (both sizes, screenshots saved) | Done | 100 | - |
-| T-10.6 Definition of done verified - evidence: | In progress | 0 | - |
+| T-10.6 Definition of done verified - evidence: | Done | 100 | - |
 
 </details>
 
