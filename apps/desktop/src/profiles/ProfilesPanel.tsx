@@ -1,0 +1,304 @@
+import { useState } from "react";
+import { Copy, Pencil, Trash2 } from "lucide-react";
+import { AmDialog, Button, IconButton } from "@altmachine/ui";
+import type { MachineProfile, PlotterProcessProfile } from "@altmachine/core";
+import { useProfiles } from "./useProfiles";
+import { MachineProfileForm } from "./MachineProfileForm";
+import { PlotterProfileForm } from "./PlotterProfileForm";
+import styles from "./ProfilesPanel.module.css";
+
+type ViewMode = "list" | "edit-machine" | "edit-plotter";
+
+type PendingDelete = { kind: "machine" | "plotter"; id: string };
+
+export function ProfilesPanel() {
+  const [state, actions] = useProfiles();
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [editingMachineProfile, setEditingMachineProfile] = useState<MachineProfile | null>(null);
+  const [editingPlotterProfile, setEditingPlotterProfile] = useState<PlotterProcessProfile | null>(
+    null,
+  );
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
+
+  const handleNewMachineProfile = () => {
+    setEditingMachineProfile({
+      id: newId("machine"),
+      name: "",
+      type: "plotter",
+      controller: "grbl",
+      workArea: { width: 100, height: 100 },
+      maxFeed: 1000,
+      connection: { type: "serial", port: "COM1", baudRate: 115200 },
+    });
+    setViewMode("edit-machine");
+  };
+
+  const handleEditMachineProfile = (profile: MachineProfile) => {
+    setEditingMachineProfile(profile);
+    setViewMode("edit-machine");
+  };
+
+  const handleSaveMachineProfile = async (profile: MachineProfile) => {
+    await actions.saveMachineProfile(profile);
+    setViewMode("list");
+    setEditingMachineProfile(null);
+  };
+
+  const handleDuplicateMachineProfile = (profile: MachineProfile) => {
+    setEditingMachineProfile({ ...profile, id: newId("machine"), name: `${profile.name} (copy)` });
+    setViewMode("edit-machine");
+  };
+
+  const handleNewPlotterProfile = () => {
+    if (!state.selectedMachineId) return;
+    setEditingPlotterProfile({
+      id: newId("process"),
+      machineProfileId: state.selectedMachineId,
+      name: "",
+      penControl: "z-axis",
+      penUp: 5,
+      penDown: 0,
+      dwellMs: 100,
+      drawFeed: 100,
+      travelFeed: 500,
+    });
+    setViewMode("edit-plotter");
+  };
+
+  const handleEditPlotterProfile = (profile: PlotterProcessProfile) => {
+    setEditingPlotterProfile(profile);
+    setViewMode("edit-plotter");
+  };
+
+  const handleSavePlotterProfile = async (profile: PlotterProcessProfile) => {
+    await actions.savePlotterProfile(profile);
+    setViewMode("list");
+    setEditingPlotterProfile(null);
+  };
+
+  const handleDuplicatePlotterProfile = (profile: PlotterProcessProfile) => {
+    setEditingPlotterProfile({ ...profile, id: newId("process"), name: `${profile.name} (copy)` });
+    setViewMode("edit-plotter");
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setActionError(null);
+    try {
+      if (pendingDelete.kind === "machine") {
+        await actions.deleteMachineProfile(pendingDelete.id);
+      } else {
+        await actions.deletePlotterProfile(pendingDelete.id);
+      }
+      setPendingDelete(null);
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : String(e));
+      setPendingDelete(null);
+    }
+  };
+
+  if (state.loading) {
+    return <div className={styles.panel}>Loading profiles…</div>;
+  }
+
+  if (state.error) {
+    return (
+      <div className={styles.panel}>
+        <p role="alert" className={styles.error}>
+          Error: {state.error}
+        </p>
+      </div>
+    );
+  }
+
+  // Guided first profile flow
+  if (state.machineProfiles.length === 0 && viewMode === "list") {
+    return (
+      <div className={styles.panel}>
+        <div className={styles.guidedFlow}>
+          <h2>Create Your First Profile</h2>
+          <p>
+            Profiles store your machine settings and process parameters. Let's create a machine
+            profile first.
+          </p>
+          <Button variant="primary" onPress={handleNewMachineProfile}>
+            Create First Machine Profile
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (viewMode === "edit-machine" && editingMachineProfile) {
+    const back = () => {
+      setViewMode("list");
+      setEditingMachineProfile(null);
+    };
+    return (
+      <div className={styles.panel}>
+        <Button className={styles.backButton} onPress={back}>
+          ← Back
+        </Button>
+        <MachineProfileForm
+          profile={editingMachineProfile}
+          onSave={handleSaveMachineProfile}
+          onCancel={back}
+          validate={actions.validateMachineProfile}
+        />
+      </div>
+    );
+  }
+
+  if (viewMode === "edit-plotter" && editingPlotterProfile) {
+    const back = () => {
+      setViewMode("list");
+      setEditingPlotterProfile(null);
+    };
+    return (
+      <div className={styles.panel}>
+        <Button className={styles.backButton} onPress={back}>
+          ← Back
+        </Button>
+        <PlotterProfileForm
+          profile={editingPlotterProfile}
+          onSave={handleSavePlotterProfile}
+          onCancel={back}
+          validate={actions.validatePlotterProfile}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.panel}>
+      {actionError && (
+        <p role="alert" className={styles.error}>
+          {actionError}
+        </p>
+      )}
+
+      <div className={styles.header}>
+        <h2>Machine Profiles</h2>
+        <Button variant="primary" onPress={handleNewMachineProfile}>
+          + New Machine
+        </Button>
+      </div>
+
+      <div className={styles.machineList}>
+        {state.machineProfiles.map((profile) => (
+          <div
+            key={profile.id}
+            className={`${styles.machineItem} ${
+              state.selectedMachineId === profile.id ? styles.selected : ""
+            }`}
+          >
+            <div className={styles.profileHeader}>
+              {/* Selection lives in a button inside the heading so the card is
+                  not itself interactive (avoids nested interactive controls). */}
+              <h3>
+                <button
+                  type="button"
+                  className={styles.selectName}
+                  aria-pressed={state.selectedMachineId === profile.id}
+                  onClick={() => actions.selectMachine(profile.id)}
+                >
+                  {profile.name}
+                </button>
+              </h3>
+              <span className={styles.type}>{profile.type}</span>
+            </div>
+            <p className={styles.details}>
+              Work Area: {profile.workArea.width}mm × {profile.workArea.height}
+              mm
+            </p>
+            <div className={styles.actions}>
+              <IconButton
+                icon={Pencil}
+                label="Edit machine profile"
+                onPress={() => handleEditMachineProfile(profile)}
+              />
+              <IconButton
+                icon={Copy}
+                label="Duplicate machine profile"
+                onPress={() => handleDuplicateMachineProfile(profile)}
+              />
+              <IconButton
+                icon={Trash2}
+                label="Delete machine profile"
+                onPress={() => setPendingDelete({ kind: "machine", id: profile.id })}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {state.selectedMachineId && (
+        <div className={styles.section}>
+          <div className={styles.header}>
+            <h2>Plotter Profiles</h2>
+            <Button variant="primary" onPress={handleNewPlotterProfile}>
+              + New Process
+            </Button>
+          </div>
+
+          <div className={styles.plotterList}>
+            {state.plotterProfiles.length === 0 ? (
+              <p className={styles.empty}>No plotter profiles yet. Create one to get started.</p>
+            ) : (
+              state.plotterProfiles.map((profile) => (
+                <div key={profile.id} className={styles.plotterItem}>
+                  <div className={styles.profileHeader}>
+                    <h3>{profile.name}</h3>
+                    <span className={styles.penControl}>{profile.penControl}</span>
+                  </div>
+                  <p className={styles.details}>
+                    Draw: {profile.drawFeed} mm/min | Travel: {profile.travelFeed} mm/min | Dwell:{" "}
+                    {profile.dwellMs}ms
+                  </p>
+                  <div className={styles.actions}>
+                    <IconButton
+                      icon={Pencil}
+                      label="Edit plotter profile"
+                      onPress={() => handleEditPlotterProfile(profile)}
+                    />
+                    <IconButton
+                      icon={Copy}
+                      label="Duplicate plotter profile"
+                      onPress={() => handleDuplicatePlotterProfile(profile)}
+                    />
+                    <IconButton
+                      icon={Trash2}
+                      label="Delete plotter profile"
+                      onPress={() => setPendingDelete({ kind: "plotter", id: profile.id })}
+                    />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      <AmDialog
+        title="Delete profile?"
+        isOpen={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        footer={
+          <>
+            <Button onPress={() => setPendingDelete(null)}>Cancel</Button>
+            <Button variant="primary" onPress={confirmDelete}>
+              Delete
+            </Button>
+          </>
+        }
+      >
+        <p>This permanently removes the profile. This cannot be undone.</p>
+      </AmDialog>
+    </div>
+  );
+}

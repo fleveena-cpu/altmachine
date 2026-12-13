@@ -11,7 +11,7 @@ pub fn log_dir() -> PathBuf {
     data_local_dir().join(IDENTIFIER).join("logs")
 }
 
-fn data_local_dir() -> PathBuf {
+pub fn data_local_dir() -> PathBuf {
     if cfg!(windows) {
         if let Some(p) = std::env::var_os("LOCALAPPDATA") {
             return PathBuf::from(p);
