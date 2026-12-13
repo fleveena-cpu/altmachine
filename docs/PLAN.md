@@ -342,6 +342,7 @@ Overall: **65%**
 | D-07 | 2026-12-12 | Document.bounds is derived via computeBounds(doc), not a stored field: can never go stale relative to geometry; ARCHITECTURE.md updated to match T-03's code-reviewer finding | Owner (chat approval) |
 | D-08 | 2026-12-13 | T-07 edit model: pure transform functions (translate/scale/rotate/delete) in packages/core return new Documents; undo/redo is a Document-snapshot history in the editor, not in the core. Keeps core pure; reuses T-03 hash for the dirty check | Owner (chat approval) |
 | D-09 | 2026-12-13 | T-10 G-code panel: a pure parseGCode(text) and checkGCode(text, profiles) are added to packages/core (C-06) so edited G-code text is re-checked and previewed from the text itself, not by regenerating from the document. Keeps parsing and safety pure and testable | Owner (chat approval) |
+| D-10 | 2026-12-13 | CSP keeps style-src 'unsafe-inline' (scaffold default) because CodeMirror 6 injects runtime styles via style-mod; script-src stays strict ('self', no inline). Recorded per security-auditor so it is not mistaken for drift | Owner (chat approval) / security-auditor |
 
 ## Change log
 

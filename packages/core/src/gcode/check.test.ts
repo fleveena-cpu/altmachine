@@ -62,6 +62,21 @@ describe("checkGCode", () => {
     expect(report.penUpAtEnd).toBe(true);
   });
 
+  it("flags a travel with the pen down in the servo dialect", () => {
+    // M4 S0 lowers the pen (penDown value), then a rapid travel happens before raising it.
+    const gcode = "G21 G90\nF100\nM4 S5\nM4 S0\nG0 F500 X10 Y10\nG1 F100 X20 Y20\nM4 S5\nM5";
+    const report = checkGCode(gcode, MACHINE, SERVO);
+    expect(report.valid).toBe(false);
+    expect(report.penUpBeforeTravel).toBe(false);
+  });
+
+  it("flags the servo pen not raised at the end", () => {
+    const gcode = "G21 G90\nF100\nM4 S5\nG0 F500 X10 Y10\nM4 S0\nG1 F100 X20 Y20";
+    const report = checkGCode(gcode, MACHINE, SERVO);
+    expect(report.valid).toBe(false);
+    expect(report.penUpAtEnd).toBe(false);
+  });
+
   it("flags geometry outside the work area", () => {
     const gcode =
       "G21 G90\nF100\nG0 Z5\nM5\nG0 F500 X10 Y10\nM3\nG0 Z0\nG1 F100 X200 Y20\nG0 Z5\nM5";
@@ -107,6 +122,13 @@ describe("checkGCode", () => {
   it("reports syntax errors as blocking", () => {
     const report = checkGCode("G0 X1 Y1\n@@@ bad line", MACHINE, ZAXIS);
     expect(report.valid).toBe(false);
-    expect(report.error).toMatch(/syntax error/);
+    expect(report.error).toMatch(/could not be parsed/);
+  });
+
+  it("rejects input over the size limit instead of freezing", () => {
+    const huge = "G0 X1 Y1\n".repeat(1_000_000); // ~9 MB, over the 8 MB cap
+    const report = checkGCode(huge, MACHINE, ZAXIS);
+    expect(report.valid).toBe(false);
+    expect(report.error).toMatch(/character limit/);
   });
 });

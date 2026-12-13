@@ -43,6 +43,36 @@ test("gcode: editing to an out-of-bounds move blocks Send with a message", async
   await expect(
     page.getByRole("button", { name: "Send disabled: fix the blocking error first" }),
   ).toBeDisabled();
+
+  // The blocking-error state must also be accessible, not just the passing state.
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("gcode: a non-fatal warning shows the warnings state but keeps Send enabled", async ({
+  page,
+}, testInfo) => {
+  await generate(page);
+
+  // A drawing move (G1) while the pen is up is an air move: a warning, not a blocking error.
+  const content = page.locator(".cm-content");
+  await content.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Delete");
+  await page.keyboard.type("G21 G90\nG0 X10 Y10\nG1 X20 Y20");
+
+  // Note: the brief "Re-checking…" state (120ms debounce) is intentionally not asserted here —
+  // it is timing-dependent and would be flaky; we assert the settled result instead.
+  await expect(page.getByText("Passed with warnings")).toBeVisible();
+  await expect(page.getByText(/pen is up/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send G-code" })).toBeEnabled();
+
+  await page.screenshot({
+    path: testInfo.outputPath(`gcode-warnings-${testInfo.project.name}.png`),
+    fullPage: true,
+  });
 });
 
 test("gcode panel has no accessibility violations (WCAG 2.2 AA)", async ({ page }) => {

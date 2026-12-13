@@ -89,9 +89,8 @@ export function checkGCode(
   }
 
   if (tokenErrors.length > 0) {
-    errors.push(
-      `G-code has ${tokenErrors.length} syntax error(s), e.g. line ${tokenErrors[0].line}`,
-    );
+    const extra = tokenErrors.length > 1 ? ` (+${tokenErrors.length - 1} more)` : "";
+    errors.push(`G-code could not be parsed: ${tokenErrors[0].message}${extra}`);
   }
 
   const penUpAtEnd = !penDown;

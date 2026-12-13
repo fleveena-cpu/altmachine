@@ -17,12 +17,16 @@ export function CheckReportView({ report, rechecking }: CheckReportViewProps) {
     );
   }
 
+  const hasWarnings = report.warnings.length > 0;
+
   return (
     <div className="gcode-report" role="status">
-      {report.valid ? (
-        <StatusBadge tone="ok" label="Checks passed" />
-      ) : (
+      {!report.valid ? (
         <StatusBadge tone="danger" label="Blocking error" />
+      ) : hasWarnings ? (
+        <StatusBadge tone="warning" label="Passed with warnings" />
+      ) : (
+        <StatusBadge tone="ok" label="Checks passed" />
       )}
 
       {!report.valid && report.error && (

@@ -24,17 +24,24 @@ export interface GcodePanelProps {
 /** S-03 G-code panel (C-07): generate, edit, preview and re-check G-code. */
 export function GcodePanel({ document, machineProfile, processProfile, onSend }: GcodePanelProps) {
   const [generated, setGenerated] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [gcode, setGcode] = useState("");
   const [report, setReport] = useState<CheckReport | null>(null);
   const [rechecking, setRechecking] = useState(false);
 
   const handleGenerate = useCallback(() => {
     if (!document) return;
-    const result = generateGCode({ document, machineProfile, processProfile });
-    setGcode(result.gcode);
-    setReport(result.report);
-    setRechecking(false);
-    setGenerated(true);
+    // Show the "generating" state across a frame so it is observable even though the generator
+    // itself is synchronous and fast; a larger document can take a noticeable moment.
+    setGenerating(true);
+    setTimeout(() => {
+      const result = generateGCode({ document, machineProfile, processProfile });
+      setGcode(result.gcode);
+      setReport(result.report);
+      setRechecking(false);
+      setGenerated(true);
+      setGenerating(false);
+    }, 0);
   }, [document, machineProfile, processProfile]);
 
   const handleChange = useCallback((next: string) => {
@@ -67,13 +74,17 @@ export function GcodePanel({ document, machineProfile, processProfile, onSend }:
 
   if (!generated) {
     return (
-      <div className="gcode-panel">
+      <div className="gcode-panel" aria-busy={generating}>
         <div className="gcode-panel__toolbar">
-          <Button variant="primary" onPress={handleGenerate}>
+          <Button variant="primary" onPress={handleGenerate} isDisabled={generating}>
             Generate G-code
           </Button>
         </div>
-        <p className="gcode-empty">No G-code yet. Press Generate to create it from the drawing.</p>
+        <p className="gcode-empty">
+          {generating
+            ? "Generating…"
+            : "No G-code yet. Press Generate to create it from the drawing."}
+        </p>
       </div>
     );
   }

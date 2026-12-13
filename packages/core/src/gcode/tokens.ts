@@ -20,6 +20,12 @@ export interface TokenizeError {
 
 const WORD_RE = /([A-Za-z])\s*(-?\d*\.?\d+)/g;
 
+/**
+ * Maximum accepted G-code length, in UTF-16 code units (~8 MB). Editor input is re-tokenised on
+ * every keystroke, so an unbounded paste could freeze the UI thread; reject past this instead.
+ */
+export const MAX_GCODE_LENGTH = 8 * 1024 * 1024;
+
 /** Strip `;...` and `(...)` comments from a single line. */
 function stripComments(raw: string): string {
   let out = raw.replace(/\([^)]*\)/g, " ");
@@ -32,6 +38,14 @@ function stripComments(raw: string): string {
 export function tokenize(text: string): { lines: GLine[]; errors: TokenizeError[] } {
   const lines: GLine[] = [];
   const errors: TokenizeError[] = [];
+
+  if (text.length > MAX_GCODE_LENGTH) {
+    return {
+      lines: [],
+      errors: [{ line: 1, message: `G-code exceeds the ${MAX_GCODE_LENGTH} character limit` }],
+    };
+  }
+
   const rawLines = text.split(/\r?\n/);
 
   for (let i = 0; i < rawLines.length; i++) {
