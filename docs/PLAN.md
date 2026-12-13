@@ -71,11 +71,11 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **52%**
+Overall: **59%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 58 | 8/14 |
+| M1 MVP | In progress | 65 | 8/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
@@ -83,7 +83,7 @@ Overall: **52%**
 |---|---|---|---|
 | R-01 Open one SVG or DXF into the Workspace | Not started | 85 | T-03, T-04, T-05, T-06, T-14 |
 | R-02 View mode: pan and zoom, plus a 2D dimension toggle | Not started | 63 | T-06, T-14 |
-| R-03 Edit mode on the same object's geometry and bounds | Not started | 0 | T-07, T-14 |
+| R-03 Edit mode on the same object's geometry and bounds | Not started | 54 | T-07, T-14 |
 | R-04 Machine profiles (type, work area, max feed, connection) | Not started | 60 | T-08, T-14 |
 | R-05 Plotter process settings | Not started | 60 | T-08, T-14 |
 | R-06 Generate G-code with mandatory safety checks | Not started | 33 | T-09, T-10, T-14 |
@@ -102,7 +102,7 @@ Overall: **52%**
 | T-04 | SVG importer in a worker, with validation and size limits | M1 | main (security-auditor) | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/8 |
 | T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/9 |
 | T-06 | Workspace View mode: open, pan, zoom, dimension toggle, all states | M1 | main | Done | 100 | 7/7 | - | - |
-| T-07 | Edit mode on the same geometry: select, move, scale, rotate, delete, undo | M1 | main | In progress | 0 | 0/7 | - | - |
+| T-07 | Edit mode on the same geometry: select, move, scale, rotate, delete, undo | M1 | main | In progress | 85 | 6/7 | - | - |
 | T-08 | Profile store + Profiles panel (machine + plotter settings) | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/10 |
 | T-09 | Plotter G-code generator + safety checks + golden files | M1 | main (test-writer) | Done | 100 | 5/5 | - | - |
 | T-10 | G-code panel: CodeMirror editor, toolpath preview, re-check | M1 | main | Not started | 0 | 0/6 | - | - |
@@ -195,13 +195,13 @@ Overall: **52%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-07.1 View/Edit toggle on one shared document | In progress | 0 | - |
-| T-07.2 Selection and transform handles (mouse and keyboard) | Not started | 0 | - |
-| T-07.3 Undo/redo stack in the document model | Not started | 0 | - |
-| T-07.4 Unsaved-changes prompt | Not started | 0 | - |
-| T-07.5 All states from SCREENS.md implemented | Not started | 0 | - |
-| T-07.6 axe check passes in e2e (both sizes, screenshots saved) | Not started | 0 | - |
-| T-07.7 Definition of done verified - evidence: | Not started | 0 | - |
+| T-07.1 View/Edit toggle on one shared document | Done | 100 | - |
+| T-07.2 Selection and transform handles (mouse and keyboard) | Done | 100 | - |
+| T-07.3 Undo/redo stack in the document model | Done | 100 | - |
+| T-07.4 Unsaved-changes prompt | Done | 100 | - |
+| T-07.5 All states from SCREENS.md implemented | Done | 100 | - |
+| T-07.6 axe check passes in e2e (both sizes, screenshots saved) | Done | 100 | - |
+| T-07.7 Definition of done verified - evidence: lint/format/typecheck/test (core transforms, history)/e2e (edit + unsaved-changes, axe both sizes)/plan all green locally; pending CI + code-reviewer | In progress | 0 | - |
 
 </details>
 
