@@ -43,17 +43,17 @@ flowchart TB
   C01 --> C05
 ```
 
-| ID   | Component          | Responsibility                                                                                             | Technology                        | Location                 |
-| ---- | ------------------ | ---------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------ |
-| C-01 | Workspace          | The one screen: canvas, View/Edit toggle, dimension toggle, side panels                                    | React 19, @altmachine/ui          | apps/desktop/src         |
-| C-02 | Document model     | One loaded object: paths, layers, bounds; every length in mm                                               | TypeScript                        | packages/core            |
-| C-03 | Importers          | Parse and validate SVG and DXF in a web worker, with size limits                                           | TypeScript, dxf-parser, DOMParser | packages/core            |
-| C-04 | 2D editor          | View and Edit on C-02's geometry; select, move, scale, rotate, delete; undo stack                          | Paper.js                          | apps/desktop/src         |
-| C-05 | Profile store      | Machine and process profiles as schema-validated JSON in the app data folder                               | Rust + TS schema                  | src-tauri, packages/core |
-| C-06 | G-code generator   | Pure function (document, profile) -> G-code + check report; one dialect per machine type                   | TypeScript                        | packages/core            |
-| C-07 | G-code editor      | Text editing, highlighting, toolpath preview, re-check after edits                                         | CodeMirror 6, canvas              | apps/desktop/src         |
-| C-08 | Machine link       | Serial and TCP transports, file write, GRBL character-counting streamer, realtime commands, status polling | Rust, serialport crate, std TCP   | src-tauri                |
-| C-09 | Logging and health | Rolling JSON log, crash report, `health` command and `--self-check`                                        | Rust tracing                      | src-tauri                |
+| ID   | Component          | Responsibility                                                                                                                                                                         | Technology                        | Location                 |
+| ---- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------ |
+| C-01 | Workspace          | The one screen: canvas, View/Edit toggle, dimension toggle, side panels                                                                                                                | React 19, @altmachine/ui          | apps/desktop/src         |
+| C-02 | Document model     | One loaded object: paths, layers, bounds; every length in mm                                                                                                                           | TypeScript                        | packages/core            |
+| C-03 | Importers          | Parse and validate SVG and DXF in a web worker, with size limits                                                                                                                       | TypeScript, dxf-parser, DOMParser | packages/core            |
+| C-04 | 2D editor          | View and Edit on C-02's geometry; select, move, scale, rotate, delete; undo stack                                                                                                      | Paper.js                          | apps/desktop/src         |
+| C-05 | Profile store      | Machine and process profiles as schema-validated JSON in the app data folder                                                                                                           | Rust + TS schema                  | src-tauri, packages/core |
+| C-06 | G-code generator   | Pure functions in packages/core: generate (document, profile) -> G-code + check report; parse (text) -> toolpath moves; check (text, profiles) -> report. One dialect per machine type | TypeScript                        | packages/core            |
+| C-07 | G-code editor      | Text editing, highlighting, toolpath preview, re-check after edits                                                                                                                     | CodeMirror 6, canvas              | apps/desktop/src         |
+| C-08 | Machine link       | Serial and TCP transports, file write, GRBL character-counting streamer, realtime commands, status polling                                                                             | Rust, serialport crate, std TCP   | src-tauri                |
+| C-09 | Logging and health | Rolling JSON log, crash report, `health` command and `--self-check`                                                                                                                    | Rust tracing                      | src-tauri                |
 
 ## 3. Data model
 
@@ -118,15 +118,16 @@ None. Single local operator. No accounts, no network services of our own.
 
 ## 8. Decisions
 
-| ID   | Decision                                                                   | Alternatives considered                  | Reason                                                                                                                     |
-| ---- | -------------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| D-01 | Standalone app, not part of AltCADM                                        | AltCADM 0.2/0.3; shared core             | AltCADM never drives machines; separate scopes stay clean                                                                  |
-| D-02 | This architecture (Tauri 2 + React + TS core + Rust I/O)                   | Electron; all-Rust                       | Small installers, reliable serial in Rust, pure testable generator in TS                                                   |
-| D-06 | TypeScript 6.0 instead of 7                                                | TypeScript 7                             | typescript-eslint 8.75 supports TypeScript below 6.1 only                                                                  |
-| D-07 | `Document.bounds` is derived (`computeBounds(doc)`), not a stored field    | Stored field set at build time           | Can never go stale relative to geometry; T-03's acceptance criterion is already phrased as a computed property             |
-| D-08 | Pure transform functions in core; undo/redo snapshot history in the editor | Command/undo stack inside the core model | Keeps `packages/core` pure and deterministic; history is ephemeral editor state and reuses T-03's hash for the dirty check |
-| -    | Character-counting streaming                                               | Send and wait for `ok`                   | GRBL's recommended fast method                                                                                             |
-| -    | Profiles as JSON files                                                     | SQLite                                   | Easy to share and back up                                                                                                  |
+| ID   | Decision                                                                                              | Alternatives considered                                      | Reason                                                                                                                         |
+| ---- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| D-01 | Standalone app, not part of AltCADM                                                                   | AltCADM 0.2/0.3; shared core                                 | AltCADM never drives machines; separate scopes stay clean                                                                      |
+| D-02 | This architecture (Tauri 2 + React + TS core + Rust I/O)                                              | Electron; all-Rust                                           | Small installers, reliable serial in Rust, pure testable generator in TS                                                       |
+| D-06 | TypeScript 6.0 instead of 7                                                                           | TypeScript 7                                                 | typescript-eslint 8.75 supports TypeScript below 6.1 only                                                                      |
+| D-07 | `Document.bounds` is derived (`computeBounds(doc)`), not a stored field                               | Stored field set at build time                               | Can never go stale relative to geometry; T-03's acceptance criterion is already phrased as a computed property                 |
+| D-08 | Pure transform functions in core; undo/redo snapshot history in the editor                            | Command/undo stack inside the core model                     | Keeps `packages/core` pure and deterministic; history is ephemeral editor state and reuses T-03's hash for the dirty check     |
+| D-09 | A pure G-code parser (`parseGCode`) and checker (`checkGCode`) in core alongside the generator (C-06) | Re-run the generator from the document; check only in the UI | Edited G-code is raw text, so R-07's re-check must read the text itself; parsing/safety stays pure and testable, out of the UI |
+| -    | Character-counting streaming                                                                          | Send and wait for `ok`                                       | GRBL's recommended fast method                                                                                                 |
+| -    | Profiles as JSON files                                                                                | SQLite                                                       | Easy to share and back up                                                                                                      |
 
 ## 9. Risks and open questions
 

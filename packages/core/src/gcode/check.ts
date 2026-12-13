@@ -1,0 +1,124 @@
+/** Pure G-code safety checker: edited text + profiles -> CheckReport (C-06, D-09). */
+import type { MachineProfile, PlotterProcessProfile } from "../profiles/schema";
+import { hasCode, tokenize, word } from "./tokens";
+import type { CheckReport } from "./types";
+
+const EPS = 1e-6;
+
+/**
+ * Re-check G-code text against the machine and process profiles. Enforces the mandatory safety
+ * rules (R-06): pen up at start, before every travel and at the end; geometry inside the work
+ * area; feed within the machine maximum. Blocking violations set `valid: false` with a message;
+ * softer issues are warnings. Never throws.
+ */
+export function checkGCode(
+  text: string,
+  machine: MachineProfile,
+  process: PlotterProcessProfile,
+): CheckReport {
+  const { lines, errors: tokenErrors } = tokenize(text);
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  let x = 0;
+  let y = 0;
+  let absolute = true;
+  let penDown = false;
+  let firstMove = false;
+  let maxFeedSeen = 0;
+
+  let penUpAtStart = true;
+  let penUpBeforeTravel = true;
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let anyMove = false;
+
+  const include = (px: number, py: number) => {
+    minX = Math.min(minX, px);
+    minY = Math.min(minY, py);
+    maxX = Math.max(maxX, px);
+    maxY = Math.max(maxY, py);
+    anyMove = true;
+  };
+
+  for (const line of lines) {
+    if (hasCode(line, "G", 90)) absolute = true;
+    if (hasCode(line, "G", 91)) absolute = false;
+
+    // Pen state, per dialect.
+    if (process.penControl === "z-axis") {
+      if (hasCode(line, "M", 3)) penDown = true;
+      if (hasCode(line, "M", 5)) penDown = false;
+    } else {
+      const s = word(line, "S");
+      if (hasCode(line, "M", 4) && s !== undefined) {
+        if (Math.abs(s - process.penDown) < EPS) penDown = true;
+        else if (Math.abs(s - process.penUp) < EPS) penDown = false;
+      }
+    }
+
+    const f = word(line, "F");
+    if (f !== undefined) maxFeedSeen = Math.max(maxFeedSeen, f);
+
+    const isRapid = hasCode(line, "G", 0);
+    const isLinear = hasCode(line, "G", 1);
+    if (!isRapid && !isLinear) continue;
+
+    const wx = word(line, "X");
+    const wy = word(line, "Y");
+    if (wx === undefined && wy === undefined) continue; // Z-only move.
+
+    if (!firstMove) {
+      firstMove = true;
+      if (penDown) penUpAtStart = false;
+    }
+    if (isRapid && penDown) {
+      penUpBeforeTravel = false;
+      errors.push(`Travel move with the pen down at line ${line.line}`);
+    }
+    if (isLinear && !penDown) {
+      warnings.push(`Drawing move while the pen is up at line ${line.line}`);
+    }
+
+    if (wx !== undefined) x = absolute ? wx : x + wx;
+    if (wy !== undefined) y = absolute ? wy : y + wy;
+    include(x, y);
+  }
+
+  if (tokenErrors.length > 0) {
+    const extra = tokenErrors.length > 1 ? ` (+${tokenErrors.length - 1} more)` : "";
+    errors.push(`G-code could not be parsed: ${tokenErrors[0].message}${extra}`);
+  }
+
+  const penUpAtEnd = !penDown;
+
+  if (!penUpAtStart) errors.push("The pen is not raised before the first move");
+  if (!penUpAtEnd) errors.push("The pen is not raised at the end of the program");
+
+  if (anyMove) {
+    const { width, height } = machine.workArea;
+    if (minX < -EPS || minY < -EPS || maxX > width + EPS || maxY > height + EPS) {
+      errors.push(
+        `Geometry is outside the work area (X ${minX.toFixed(1)}..${maxX.toFixed(1)}, ` +
+          `Y ${minY.toFixed(1)}..${maxY.toFixed(1)}; area ${width}×${height} mm)`,
+      );
+    }
+  }
+
+  if (maxFeedSeen > machine.maxFeed + EPS) {
+    errors.push(`Feed ${maxFeedSeen} exceeds the machine maximum ${machine.maxFeed} mm/min`);
+  }
+
+  return {
+    valid: errors.length === 0,
+    error: errors.length > 0 ? errors.join("; ") : undefined,
+    warnings,
+    penUpAtStart,
+    penUpAtEnd,
+    penUpBeforeTravel,
+    geometryBounds: anyMove ? { minX, minY, maxX, maxY } : undefined,
+  };
+}

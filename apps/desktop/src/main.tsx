@@ -21,6 +21,15 @@ async function renderRoot(): Promise<React.ReactElement> {
       </PageShell>
     );
   }
+  if (import.meta.env.DEV && window.location.pathname === "/gcode") {
+    const { PageShell } = await import("@altmachine/ui");
+    const { GcodeDevHarness } = await import("./gcode/GcodeDevHarness");
+    return (
+      <PageShell title="AltMachine — G-code" statusBar={<span>G-code</span>}>
+        <GcodeDevHarness />
+      </PageShell>
+    );
+  }
   return <App />;
 }
 

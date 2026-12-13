@@ -71,11 +71,11 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **60%**
+Overall: **65%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 67 | 9/14 |
+| M1 MVP | In progress | 73 | 9/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
@@ -86,8 +86,8 @@ Overall: **60%**
 | R-03 Edit mode on the same object's geometry and bounds | Not started | 63 | T-07, T-14 |
 | R-04 Machine profiles (type, work area, max feed, connection) | Not started | 60 | T-08, T-14 |
 | R-05 Plotter process settings | Not started | 60 | T-08, T-14 |
-| R-06 Generate G-code with mandatory safety checks | Not started | 33 | T-09, T-10, T-14 |
-| R-07 Edit G-code with a toolpath preview | Not started | 0 | T-10, T-14 |
+| R-06 Generate G-code with mandatory safety checks | Not started | 66 | T-09, T-10, T-14 |
+| R-07 Edit G-code with a toolpath preview | Not started | 50 | T-10, T-14 |
 | R-08 Send over USB serial or network | Not started | 0 | T-11, T-12, T-13, T-14 |
 | R-09 Save G-code for an SD card | Not started | 0 | T-11, T-13, T-14 |
 | R-10 Load an image and convert it to vector | Not started | 0 | - |
@@ -105,7 +105,7 @@ Overall: **60%**
 | T-07 | Edit mode on the same geometry: select, move, scale, rotate, delete, undo | M1 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/13 |
 | T-08 | Profile store + Profiles panel (machine + plotter settings) | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/10 |
 | T-09 | Plotter G-code generator + safety checks + golden files | M1 | main (test-writer) | Done | 100 | 5/5 | - | - |
-| T-10 | G-code panel: CodeMirror editor, toolpath preview, re-check | M1 | main | Not started | 0 | 0/6 | - | - |
+| T-10 | G-code panel: CodeMirror editor, toolpath preview, re-check | M1 | main | In progress | 83 | 5/6 | - | - |
 | T-11 | Machine link transports: serial port list/open, TCP, file write | M1 | main (security-auditor) | Not started | 0 | 0/5 | - | - |
 | T-12 | GRBL streamer: character counting, hold/resume/reset, status, alarms; fake GRBL | M1 | main (test-writer) | Not started | 0 | 0/5 | - | - |
 | T-13 | Send panel: connect, progress, hold/stop, alarms, Linux dialout hint, Save for SD | M1 | main | Not started | 0 | 0/6 | - | - |
@@ -234,12 +234,12 @@ Overall: **60%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-10.1 CodeMirror editor with G-code highlighting | Not started | 0 | - |
-| T-10.2 Toolpath preview (draw vs travel) | Not started | 0 | - |
-| T-10.3 Re-check on edit and warning list | Not started | 0 | - |
-| T-10.4 All states from SCREENS.md implemented | Not started | 0 | - |
-| T-10.5 axe check passes in e2e (both sizes, screenshots saved) | Not started | 0 | - |
-| T-10.6 Definition of done verified - evidence: | Not started | 0 | - |
+| T-10.1 CodeMirror editor with G-code highlighting | Done | 100 | - |
+| T-10.2 Toolpath preview (draw vs travel) | Done | 100 | - |
+| T-10.3 Re-check on edit and warning list | Done | 100 | - |
+| T-10.4 All states from SCREENS.md implemented | Done | 100 | - |
+| T-10.5 axe check passes in e2e (both sizes, screenshots saved) | Done | 100 | - |
+| T-10.6 Definition of done verified - evidence: | In progress | 0 | - |
 
 </details>
 
@@ -341,6 +341,8 @@ Overall: **60%**
 | D-06 | 2026-12-12 | TypeScript 6.0 instead of 7: typescript-eslint 8.75 supports TypeScript below 6.1 only                                                                    | Scaffold build (inside Gate B stack intent) |
 | D-07 | 2026-12-12 | Document.bounds is derived via computeBounds(doc), not a stored field: can never go stale relative to geometry; ARCHITECTURE.md updated to match T-03's code-reviewer finding | Owner (chat approval) |
 | D-08 | 2026-12-13 | T-07 edit model: pure transform functions (translate/scale/rotate/delete) in packages/core return new Documents; undo/redo is a Document-snapshot history in the editor, not in the core. Keeps core pure; reuses T-03 hash for the dirty check | Owner (chat approval) |
+| D-09 | 2026-12-13 | T-10 G-code panel: a pure parseGCode(text) and checkGCode(text, profiles) are added to packages/core (C-06) so edited G-code text is re-checked and previewed from the text itself, not by regenerating from the document. Keeps parsing and safety pure and testable | Owner (chat approval) |
+| D-10 | 2026-12-13 | CSP keeps style-src 'unsafe-inline' (scaffold default) because CodeMirror 6 injects runtime styles via style-mod; script-src stays strict ('self', no inline). Recorded per security-auditor so it is not mistaken for drift | Owner (chat approval) / security-auditor |
 
 ## Change log
 
@@ -348,6 +350,7 @@ Overall: **60%**
 | ---------- | ----------------------------------------------------------------- |
 | 2026-12-12 | Scaffold v0.1.0: docs, Claude Code config, plan, walking skeleton |
 | 2026-12-13 | T-07 started; D-08 recorded (pure transforms in core, undo history in editor); ARCHITECTURE.md data model updated |
+| 2026-12-13 | T-10 started; D-09 recorded (pure G-code parser + checker in core); ARCHITECTURE.md C-06 updated |
 
 ## Open questions
 
