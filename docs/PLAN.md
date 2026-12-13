@@ -105,7 +105,7 @@ Overall: **60%**
 | T-07 | Edit mode on the same geometry: select, move, scale, rotate, delete, undo | M1 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/13 |
 | T-08 | Profile store + Profiles panel (machine + plotter settings) | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/10 |
 | T-09 | Plotter G-code generator + safety checks + golden files | M1 | main (test-writer) | Done | 100 | 5/5 | - | - |
-| T-10 | G-code panel: CodeMirror editor, toolpath preview, re-check | M1 | main | Not started | 0 | 0/6 | - | - |
+| T-10 | G-code panel: CodeMirror editor, toolpath preview, re-check | M1 | main | In progress | 0 | 0/6 | - | - |
 | T-11 | Machine link transports: serial port list/open, TCP, file write | M1 | main (security-auditor) | Not started | 0 | 0/5 | - | - |
 | T-12 | GRBL streamer: character counting, hold/resume/reset, status, alarms; fake GRBL | M1 | main (test-writer) | Not started | 0 | 0/5 | - | - |
 | T-13 | Send panel: connect, progress, hold/stop, alarms, Linux dialout hint, Save for SD | M1 | main | Not started | 0 | 0/6 | - | - |
@@ -234,7 +234,7 @@ Overall: **60%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-10.1 CodeMirror editor with G-code highlighting | Not started | 0 | - |
+| T-10.1 CodeMirror editor with G-code highlighting | In progress | 0 | - |
 | T-10.2 Toolpath preview (draw vs travel) | Not started | 0 | - |
 | T-10.3 Re-check on edit and warning list | Not started | 0 | - |
 | T-10.4 All states from SCREENS.md implemented | Not started | 0 | - |
@@ -341,6 +341,7 @@ Overall: **60%**
 | D-06 | 2026-12-12 | TypeScript 6.0 instead of 7: typescript-eslint 8.75 supports TypeScript below 6.1 only                                                                    | Scaffold build (inside Gate B stack intent) |
 | D-07 | 2026-12-12 | Document.bounds is derived via computeBounds(doc), not a stored field: can never go stale relative to geometry; ARCHITECTURE.md updated to match T-03's code-reviewer finding | Owner (chat approval) |
 | D-08 | 2026-12-13 | T-07 edit model: pure transform functions (translate/scale/rotate/delete) in packages/core return new Documents; undo/redo is a Document-snapshot history in the editor, not in the core. Keeps core pure; reuses T-03 hash for the dirty check | Owner (chat approval) |
+| D-09 | 2026-12-13 | T-10 G-code panel: a pure parseGCode(text) and checkGCode(text, profiles) are added to packages/core (C-06) so edited G-code text is re-checked and previewed from the text itself, not by regenerating from the document. Keeps parsing and safety pure and testable | Owner (chat approval) |
 
 ## Change log
 
@@ -348,6 +349,7 @@ Overall: **60%**
 | ---------- | ----------------------------------------------------------------- |
 | 2026-12-12 | Scaffold v0.1.0: docs, Claude Code config, plan, walking skeleton |
 | 2026-12-13 | T-07 started; D-08 recorded (pure transforms in core, undo history in editor); ARCHITECTURE.md data model updated |
+| 2026-12-13 | T-10 started; D-09 recorded (pure G-code parser + checker in core); ARCHITECTURE.md C-06 updated |
 
 ## Open questions
 
