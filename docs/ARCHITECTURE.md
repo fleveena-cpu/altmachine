@@ -77,6 +77,12 @@ Only `plotter` is enabled in M1. `laser` and `cnc` exist in the schema so M2 add
 `DOCUMENT.bounds` is not a stored field: `computeBounds(doc)` in `packages/core` derives it from the current paths on
 every call, so it can never go stale relative to the geometry (D-07).
 
+Editing (C-04) is pure in the core: `packages/core/src/document/edit.ts` exposes deterministic transform functions
+(`translatePaths`, `scalePaths`, `rotatePaths`, `deletePaths`) that take a `Document` plus the target path ids and
+return a new `Document`; they never mutate. The undo/redo history is editor state, not model state: the 2D editor in
+`apps/desktop` holds a bounded stack of `Document` snapshots and an index, so the pure core gains no stack or OS
+coupling (D-08).
+
 ## 4. Interfaces
 
 - The UI calls Rust only through typed Tauri commands and events. Skeleton: `health`, `log_frontend_error`.
@@ -112,14 +118,15 @@ None. Single local operator. No accounts, no network services of our own.
 
 ## 8. Decisions
 
-| ID   | Decision                                                                | Alternatives considered        | Reason                                                                                                         |
-| ---- | ----------------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| D-01 | Standalone app, not part of AltCADM                                     | AltCADM 0.2/0.3; shared core   | AltCADM never drives machines; separate scopes stay clean                                                      |
-| D-02 | This architecture (Tauri 2 + React + TS core + Rust I/O)                | Electron; all-Rust             | Small installers, reliable serial in Rust, pure testable generator in TS                                       |
-| D-06 | TypeScript 6.0 instead of 7                                             | TypeScript 7                   | typescript-eslint 8.75 supports TypeScript below 6.1 only                                                      |
-| D-07 | `Document.bounds` is derived (`computeBounds(doc)`), not a stored field | Stored field set at build time | Can never go stale relative to geometry; T-03's acceptance criterion is already phrased as a computed property |
-| -    | Character-counting streaming                                            | Send and wait for `ok`         | GRBL's recommended fast method                                                                                 |
-| -    | Profiles as JSON files                                                  | SQLite                         | Easy to share and back up                                                                                      |
+| ID   | Decision                                                                   | Alternatives considered                  | Reason                                                                                                                     |
+| ---- | -------------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| D-01 | Standalone app, not part of AltCADM                                        | AltCADM 0.2/0.3; shared core             | AltCADM never drives machines; separate scopes stay clean                                                                  |
+| D-02 | This architecture (Tauri 2 + React + TS core + Rust I/O)                   | Electron; all-Rust                       | Small installers, reliable serial in Rust, pure testable generator in TS                                                   |
+| D-06 | TypeScript 6.0 instead of 7                                                | TypeScript 7                             | typescript-eslint 8.75 supports TypeScript below 6.1 only                                                                  |
+| D-07 | `Document.bounds` is derived (`computeBounds(doc)`), not a stored field    | Stored field set at build time           | Can never go stale relative to geometry; T-03's acceptance criterion is already phrased as a computed property             |
+| D-08 | Pure transform functions in core; undo/redo snapshot history in the editor | Command/undo stack inside the core model | Keeps `packages/core` pure and deterministic; history is ephemeral editor state and reuses T-03's hash for the dirty check |
+| -    | Character-counting streaming                                               | Send and wait for `ok`                   | GRBL's recommended fast method                                                                                             |
+| -    | Profiles as JSON files                                                     | SQLite                                   | Easy to share and back up                                                                                                  |
 
 ## 9. Risks and open questions
 
