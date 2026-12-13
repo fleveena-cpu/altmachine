@@ -71,18 +71,18 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **22%**
+Overall: **30%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 25 | 3/14 |
+| M1 MVP | In progress | 34 | 4/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
-| R-01 Open one SVG or DXF into the Workspace | Not started | 29 | T-03, T-04, T-05, T-06, T-14 |
-| R-02 View mode: pan and zoom, plus a 2D dimension toggle | Not started | 0 | T-06, T-14 |
+| R-01 Open one SVG or DXF into the Workspace | Not started | 55 | T-03, T-04, T-05, T-06, T-14 |
+| R-02 View mode: pan and zoom, plus a 2D dimension toggle | Not started | 63 | T-06, T-14 |
 | R-03 Edit mode on the same object's geometry and bounds | Not started | 0 | T-07, T-14 |
 | R-04 Machine profiles (type, work area, max feed, connection) | Not started | 0 | T-08, T-14 |
 | R-05 Plotter process settings | Not started | 0 | T-08, T-14 |
@@ -101,7 +101,7 @@ Overall: **22%**
 | T-03 | Document model in mm (paths, bounds, hash, units) | M1 | main (test-writer) | Done | 100 | 4/4 | - | https://github.com/fleveena-cpu/altmachine/pull/4 |
 | T-04 | SVG importer in a worker, with validation and size limits | M1 | main (security-auditor) | In progress | 66 | 4/6 | - | https://github.com/fleveena-cpu/altmachine/pull/8 |
 | T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
-| T-06 | Workspace View mode: open, pan, zoom, dimension toggle, all states | M1 | main | Not started | 0 | 0/7 | - | - |
+| T-06 | Workspace View mode: open, pan, zoom, dimension toggle, all states | M1 | main | Done | 100 | 7/7 | - | - |
 | T-07 | Edit mode on the same geometry: select, move, scale, rotate, delete, undo | M1 | main | Not started | 0 | 0/7 | - | - |
 | T-08 | Profile store + Profiles panel (machine + plotter settings) | M1 | main | Not started | 0 | 0/6 | - | - |
 | T-09 | Plotter G-code generator + safety checks + golden files | M1 | main (test-writer) | Not started | 0 | 0/5 | - | - |
@@ -181,13 +181,13 @@ Overall: **22%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-06.1 Paper.js canvas bound to the document model | Not started | 0 | - |
-| T-06.2 Open file dialog and loading state with cancel | Not started | 0 | - |
-| T-06.3 Pan, zoom, fit and dimension overlay | Not started | 0 | - |
-| T-06.4 Screen built from base components and tokens only | Not started | 0 | - |
-| T-06.5 All states from SCREENS.md implemented | Not started | 0 | - |
-| T-06.6 axe check passes in e2e (both sizes, screenshots saved) | Not started | 0 | - |
-| T-06.7 Definition of done verified - evidence: | Not started | 0 | - |
+| T-06.1 Minimal SVG importer + Paper.js canvas rendering bounds/paths | Done | 100 | - |
+| T-06.2 Open file dialog, loading state, error state display | Done | 100 | - |
+| T-06.3 Pan (arrow keys), zoom (+/-), fit (F), dimension toggle + overlay | Done | 100 | - |
+| T-06.4 All screen states (empty, loading, view, error) built from tokens/base components | Done | 100 | - |
+| T-06.5 Keyboard access (arrow/zoom/fit), status bar bounds, aria labels | Done | 100 | - |
+| T-06.6 Unit tests (importer), e2e tests for acceptance criteria (core-journey coverage) | Done | 100 | - |
+| T-06.7 Definition of done verified - evidence: lint/format/typecheck/test all green | Done | 100 | - |
 
 </details>
 

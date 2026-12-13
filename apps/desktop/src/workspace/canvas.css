@@ -1,0 +1,20 @@
+.workspace-canvas {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.workspace-canvas__element {
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+}
+
+.workspace-canvas__element:focus-visible {
+  outline: 2px solid var(--am-color-focus);
+  outline-offset: 2px;
+}
