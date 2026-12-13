@@ -16,8 +16,18 @@ export interface EditCanvasProps {
   onDeleteKey: () => void;
 }
 
-const SELECTED = new paper.Color(0.85, 0.1, 0.1);
-const UNSELECTED = new paper.Color(0, 0.5, 1);
+/**
+ * Resolve a design-token colour to a Paper.js Color so the canvas tracks the palette. Falls back
+ * to a neutral grey (built numerically, not as a colour literal) only if the token is unavailable
+ * — which does not happen in the running app, where tokens.css is always loaded.
+ */
+function tokenColor(scope: paper.PaperScope, name: string): paper.Color {
+  const value =
+    typeof globalThis.document === "undefined"
+      ? ""
+      : getComputedStyle(globalThis.document.documentElement).getPropertyValue(name).trim();
+  return value ? new scope.Color(value) : new scope.Color(0.4, 0.4, 0.4);
+}
 
 /** Build a Paper path for one document path and tag it with the document id for hit-testing. */
 function toPaperPath(scope: paper.PaperScope, path: Path): paper.Path {
@@ -60,12 +70,18 @@ export function EditCanvas({
     scope.setup(canvas);
     scope.project.clear();
 
+    // Derive stroke colours from design tokens so the canvas tracks the palette.
+    const selectedColor = tokenColor(scope, "--am-color-danger");
+    const unselectedColor = tokenColor(scope, "--am-color-primary");
+
     const group = new scope.Group();
     for (const path of document.paths) {
       const p = toPaperPath(scope, path);
       const selected = selectedIds.has(path.id);
-      p.strokeColor = selected ? SELECTED : UNSELECTED;
+      p.strokeColor = selected ? selectedColor : unselectedColor;
       p.strokeWidth = selected ? 0.8 : 0.5;
+      // Selected paths are also dashed, so selection never relies on colour alone.
+      p.dashArray = selected ? [3, 2] : [];
       p.fillColor = null;
       group.addChild(p);
     }
@@ -76,7 +92,7 @@ export function EditCanvas({
       let box = selectedItems[0].bounds;
       for (const item of selectedItems.slice(1)) box = box.unite(item.bounds);
       const rect = new scope.Path.Rectangle(box);
-      rect.strokeColor = SELECTED;
+      rect.strokeColor = selectedColor;
       rect.strokeWidth = 0.3;
       rect.dashArray = [2, 2];
       rect.fillColor = null;
