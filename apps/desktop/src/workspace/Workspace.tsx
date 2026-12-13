@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AmDialog, Button, EmptyState, ToggleGroup, Toast, ToastRegion } from "@altmachine/ui";
-import {
-  buildDocument,
-  computeBounds,
-  importSvg,
-  type Document,
-  type ImportError,
-} from "@altmachine/core";
+import { computeBounds, importSvg, type Document, type ImportSvgError } from "@altmachine/core";
 import "./workspace.css";
 import { WorkspaceCanvas } from "./WorkspaceCanvas";
 
@@ -21,7 +15,7 @@ export interface WorkspaceProps {
 export function Workspace({ onStatusChange }: WorkspaceProps) {
   const [state, setstate] = useState<WorkspaceState>("empty");
   const [document, setDocument] = useState<Document | null>(null);
-  const [error, setError] = useState<{ error: ImportError; detail?: string } | null>(null);
+  const [error, setError] = useState<ImportSvgError | null>(null);
   const [showDimensions, setShowDimensions] = useState(false);
   const [isOpenDialogOpen, setIsOpenDialogOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -66,21 +60,20 @@ export function Workspace({ onStatusChange }: WorkspaceProps) {
 
     try {
       const content = await file.text();
-      const result = importSvg(content, file.name);
+      const result = importSvg({ sourceName: file.name, svgText: content });
 
-      if (result.kind === "error") {
+      if (!result.ok) {
         setstate("error");
-        setError({ error: result.error, detail: result.detail });
+        setError(result.error);
         setDocument(null);
       } else {
-        const doc = buildDocument(result.input);
-        setDocument(doc);
+        setDocument(result.document);
         setstate("view");
         setToast({ message: `Loaded: ${file.name}`, tone: "ok" });
       }
     } catch (e) {
       setstate("error");
-      setError({ error: "parse_error", detail: String(e) });
+      setError({ code: "malformed", message: String(e) });
       setDocument(null);
     }
   }, []);
@@ -163,13 +156,13 @@ export function Workspace({ onStatusChange }: WorkspaceProps) {
               <div className="workspace__error-icon">⚠</div>
               <h2>Import Error</h2>
               <p>
-                {error?.error === "file_too_large" && "File is too large"}
-                {error?.error === "not_svg" && "Not a valid SVG file"}
-                {error?.error === "no_viewbox" && "SVG must have a viewBox attribute"}
-                {error?.error === "parse_error" && "Could not parse SVG file"}
-                {error?.error === "empty" && "SVG contains no paths"}
+                {error?.code === "too_large" && "File is too large"}
+                {error?.code === "malformed" && "Could not parse SVG file"}
+                {error?.code === "disallowed_content" && "SVG contains disallowed content"}
+                {error?.code === "too_complex" && "SVG is too complex to import"}
+                {error?.code === "empty" && "SVG contains no drawable paths"}
               </p>
-              {error?.detail && <p className="workspace__error-detail">{error.detail}</p>}
+              {error?.message && <p className="workspace__error-detail">{error.message}</p>}
               <Button variant="primary" onPress={handleOpenClick}>
                 Try another file
               </Button>

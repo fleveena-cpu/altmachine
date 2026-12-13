@@ -71,17 +71,17 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **26%**
+Overall: **30%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 29 | 4/14 |
+| M1 MVP | In progress | 34 | 4/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
-| R-01 Open one SVG or DXF into the Workspace | Not started | 40 | T-03, T-04, T-05, T-06, T-14 |
+| R-01 Open one SVG or DXF into the Workspace | Not started | 55 | T-03, T-04, T-05, T-06, T-14 |
 | R-02 View mode: pan and zoom, plus a 2D dimension toggle | Not started | 63 | T-06, T-14 |
 | R-03 Edit mode on the same object's geometry and bounds | Not started | 0 | T-07, T-14 |
 | R-04 Machine profiles (type, work area, max feed, connection) | Not started | 0 | T-08, T-14 |
@@ -99,7 +99,7 @@ Overall: **26%**
 | T-01 | Walking skeleton: Tauri + React + CI + health + logging | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/1 |
 | T-02 | Design-system starter: tokens + base components + gallery | M1 | main (ux-reviewer) | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/6 |
 | T-03 | Document model in mm (paths, bounds, hash, units) | M1 | main (test-writer) | Done | 100 | 4/4 | - | https://github.com/fleveena-cpu/altmachine/pull/4 |
-| T-04 | SVG importer in a worker, with validation and size limits | M1 | main (security-auditor) | In progress | 0 | 0/6 | - | - |
+| T-04 | SVG importer in a worker, with validation and size limits | M1 | main (security-auditor) | In progress | 66 | 4/6 | - | https://github.com/fleveena-cpu/altmachine/pull/8 |
 | T-05 | DXF importer (dxf-parser), with validation and size limits | M1 | main (security-auditor) | Not started | 0 | 0/6 | - | - |
 | T-06 | Workspace View mode: open, pan, zoom, dimension toggle, all states | M1 | main | Done | 100 | 7/7 | - | - |
 | T-07 | Edit mode on the same geometry: select, move, scale, rotate, delete, undo | M1 | main | Not started | 0 | 0/7 | - | - |
@@ -155,12 +155,12 @@ Overall: **26%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-04.1 SVG fixtures (units, transforms, malformed, oversized) | Not started | 0 | - |
-| T-04.2 Parser (minimal M/L/C/Z commands, viewBox validation; enhanced in T-04 full impl) | In progress | 0 | - |
-| T-04.3 Validation, size limits and safe handling of external references | Not started | 0 | - |
-| T-04.4 Worker wrapper with progress and cancel | Not started | 0 | - |
-| T-04.5 security-auditor review of the parser | Not started | 0 | - |
-| T-04.6 Definition of done verified - evidence: | Not started | 0 | - |
+| T-04.1 SVG fixtures (units, transforms, malformed, oversized) | Done | 100 | - |
+| T-04.2 Parser and unit conversion to the document model | Done | 100 | - |
+| T-04.3 Validation, size limits and safe handling of external references | Done | 100 | - |
+| T-04.4 Worker wrapper with progress and cancel | Done | 100 | - |
+| T-04.5 security-auditor review of the parser (self-review done, see Notes; real review pending) | In progress | 0 | - |
+| T-04.6 Definition of done verified - evidence: see Notes below (lint/format/typecheck/test/plan all green; PR open, not merged pending T-04.5) | In progress | 0 | - |
 
 </details>
 
