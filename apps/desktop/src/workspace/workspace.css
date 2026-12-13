@@ -1,0 +1,108 @@
+.workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: var(--am-spacing-md);
+  padding: var(--am-spacing-md);
+}
+
+.workspace__toolbar {
+  display: flex;
+  gap: var(--am-spacing-md);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.workspace__canvas {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--am-color-background-secondary);
+  border-radius: var(--am-radius-md);
+  overflow: hidden;
+  position: relative;
+  min-height: 300px;
+}
+
+.workspace__loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--am-spacing-md);
+}
+
+.workspace__loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--am-color-border);
+  border-top-color: var(--am-color-primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.workspace__error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--am-spacing-md);
+  padding: var(--am-spacing-lg);
+  text-align: center;
+  max-width: 400px;
+}
+
+.workspace__error-icon {
+  font-size: 48px;
+}
+
+.workspace__error h2 {
+  font-size: var(--am-type-heading-lg);
+  margin: 0;
+}
+
+.workspace__error p {
+  margin: 0;
+  color: var(--am-color-text-secondary);
+}
+
+.workspace__error-detail {
+  font-size: var(--am-type-body-sm);
+  font-family: monospace;
+  background-color: var(--am-color-background-tertiary);
+  padding: var(--am-spacing-sm);
+  border-radius: var(--am-radius-sm);
+  max-width: 300px;
+  overflow-wrap: break-word;
+}
+
+.dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--am-spacing-md);
+  padding: var(--am-spacing-lg);
+  max-width: 400px;
+}
+
+.dialog-content h2 {
+  margin: 0;
+  font-size: var(--am-type-heading-md);
+}
+
+.dialog-content p {
+  margin: 0;
+  color: var(--am-color-text-secondary);
+}
+
+.dialog-buttons {
+  display: flex;
+  gap: var(--am-spacing-md);
+  justify-content: flex-end;
+}
