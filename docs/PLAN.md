@@ -71,11 +71,11 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **70%**
+Overall: **72%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 78 | 10/14 |
+| M1 MVP | In progress | 81 | 11/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
@@ -88,8 +88,8 @@ Overall: **70%**
 | R-05 Plotter process settings | Not started | 60 | T-08, T-14 |
 | R-06 Generate G-code with mandatory safety checks | Not started | 73 | T-09, T-10, T-14 |
 | R-07 Edit G-code with a toolpath preview | Not started | 60 | T-10, T-14 |
-| R-08 Send over USB serial or network | Not started | 15 | T-11, T-12, T-13, T-14 |
-| R-09 Save G-code for an SD card | Not started | 20 | T-11, T-13, T-14 |
+| R-08 Send over USB serial or network | Not started | 25 | T-11, T-12, T-13, T-14 |
+| R-09 Save G-code for an SD card | Not started | 33 | T-11, T-13, T-14 |
 | R-10 Load an image and convert it to vector | Not started | 0 | - |
 | R-11 Laser and CNC G-code generation | Not started | 0 | - |
 | R-12 Calibration test patterns per machine | Not started | 0 | - |
@@ -106,7 +106,7 @@ Overall: **70%**
 | T-08 | Profile store + Profiles panel (machine + plotter settings) | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/10 |
 | T-09 | Plotter G-code generator + safety checks + golden files | M1 | main (test-writer) | Done | 100 | 5/5 | - | - |
 | T-10 | G-code panel: CodeMirror editor, toolpath preview, re-check | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/15 |
-| T-11 | Machine link transports: serial port list/open, TCP, file write | M1 | main (security-auditor) | In progress | 60 | 3/5 | - | - |
+| T-11 | Machine link transports: serial port list/open, TCP, file write | M1 | main (security-auditor) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/25 |
 | T-12 | GRBL streamer: character counting, hold/resume/reset, status, alarms; fake GRBL | M1 | main (test-writer) | Not started | 0 | 0/5 | - | - |
 | T-13 | Send panel: connect, progress, hold/stop, alarms, Linux dialout hint, Save for SD | M1 | main | Not started | 0 | 0/6 | - | - |
 | T-14 | Core-journey e2e: open SVG to send to mocked GRBL, with axe and screenshots | M1 | main (test-writer) | Not started | 0 | 0/4 | - | - |
@@ -250,8 +250,8 @@ Overall: **70%**
 | T-11.1 Transport trait with serial and TCP implementations | Done | 100 | - |
 | T-11.2 list_ports, connect, disconnect commands | Done | 100 | - |
 | T-11.3 save_gcode command | Done | 100 | - |
-| T-11.4 security-auditor review of I/O commands | Not started | 0 | - |
-| T-11.5 Definition of done verified - evidence: | Not started | 0 | - |
+| T-11.4 security-auditor review of I/O commands | Done | 100 | - |
+| T-11.5 Definition of done verified - evidence: | Done | 100 | - |
 
 </details>
 
