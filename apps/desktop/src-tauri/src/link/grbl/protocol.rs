@@ -126,6 +126,13 @@ pub fn stream(
                 Control::Resume => {
                     transport.write_all(&[CYCLE_START])?;
                     held = false;
+                    // Lines already sent were not timed out by the device while held; restart
+                    // their ack-timeout clock from now, or the hold duration itself (however
+                    // short) could immediately trip a fresh timeout on the very next check.
+                    let now = Instant::now();
+                    for pending in in_flight.iter_mut() {
+                        pending.sent_at = now;
+                    }
                     on_event(StreamEvent::Resumed);
                 }
                 Control::Status => {
@@ -197,27 +204,38 @@ pub fn stream(
                     continue;
                 }
 
-                let Some(front) = in_flight.pop_front() else {
-                    continue; // unsolicited response with nothing outstanding; ignore.
-                };
-                bytes_in_flight -= front.byte_len;
-
+                // Only a recognised response consumes a pending line; unrecognised firmware
+                // noise (e.g. a startup banner) must not silently remove an outstanding line
+                // from the in-flight accounting, which would corrupt the byte-counting window.
                 if resp.eq_ignore_ascii_case("ok") {
-                    on_event(StreamEvent::Acked { line: front.line });
+                    if let Some(front) = in_flight.pop_front() {
+                        bytes_in_flight -= front.byte_len;
+                        on_event(StreamEvent::Acked { line: front.line });
+                    }
+                    // else: unsolicited "ok" with nothing outstanding; ignore.
                 } else if resp.starts_with("error:") {
+                    let line = in_flight.pop_front().map_or(next_line, |front| {
+                        bytes_in_flight -= front.byte_len;
+                        front.line
+                    });
                     on_event(StreamEvent::Error {
-                        line: front.line,
+                        line,
                         message: resp,
                     });
                     return Ok(());
                 } else if resp.starts_with("ALARM:") {
+                    let line = in_flight.pop_front().map_or(next_line, |front| {
+                        bytes_in_flight -= front.byte_len;
+                        front.line
+                    });
                     on_event(StreamEvent::Alarm {
-                        line: front.line,
+                        line,
                         message: resp,
                     });
                     return Ok(());
                 }
-                // Anything else is noise from an unknown firmware message; drop it.
+                // Anything else is noise from an unknown firmware message; drop it without
+                // touching in_flight.
             }
         }
 
@@ -484,6 +502,109 @@ mod tests {
                 .any(|e| matches!(e, StreamEvent::Alarm { .. }))
         );
         assert!(matches!(events.last(), Some(StreamEvent::Stopped { .. })));
+    }
+
+    #[test]
+    fn resume_after_a_timeout_alarm_does_not_immediately_retrigger() {
+        // A never-acking fake with a tiny timeout: let the alarm fire once (around the 3rd poll,
+        // ~6ms in), then Resume. Without refreshing the in-flight timestamps, the stale sent_at
+        // (set long before the hold) immediately re-triggers a second Alarm in the very same
+        // loop iteration as the Resume — before any real time could have elapsed since resuming.
+        let lines = gcode_lines(1);
+        let mut fake = FakeGrbl::new(127, usize::MAX / 2);
+        let config = StreamConfig {
+            rx_buffer_bytes: 127,
+            ack_timeout: Duration::from_millis(5),
+        };
+        let mut events = Vec::new();
+        let mut calls = 0usize;
+        let mut resumed = false;
+
+        stream(
+            &mut fake,
+            &lines,
+            config,
+            move || {
+                calls += 1;
+                std::thread::sleep(Duration::from_millis(2));
+                if !resumed && calls >= 5 {
+                    resumed = true;
+                    Some(Control::Resume)
+                } else if calls >= 6 {
+                    Some(Control::Stop)
+                } else {
+                    None
+                }
+            },
+            |e| events.push(e),
+        )
+        .unwrap();
+
+        let alarms = events
+            .iter()
+            .filter(|e| matches!(e, StreamEvent::Alarm { .. }))
+            .count();
+        assert_eq!(
+            alarms, 1,
+            "resume must not immediately retrigger the ack timeout, got {alarms} alarms: {events:?}"
+        );
+        assert!(events.contains(&StreamEvent::Resumed));
+    }
+
+    #[test]
+    fn unrecognised_firmware_noise_does_not_corrupt_in_flight_accounting() {
+        // Emits an unsolicited banner line ahead of each real "ok", simulating e.g. GRBL's
+        // startup message. A correct implementation ignores the banner without consuming a
+        // pending line's slot, so every real line still gets its own Acked event.
+        struct NoisyGrbl {
+            banner_sent: bool,
+            pending_lines: usize,
+        }
+        impl Transport for NoisyGrbl {
+            fn write_all(&mut self, data: &[u8]) -> Result<(), String> {
+                if data.len() > 1 {
+                    self.pending_lines += 1;
+                }
+                Ok(())
+            }
+            fn read(&mut self, buf: &mut [u8]) -> Result<usize, String> {
+                let mut resp = String::new();
+                if !self.banner_sent {
+                    self.banner_sent = true;
+                    resp.push_str("Grbl 1.1h ['$' for help]\n");
+                }
+                if self.pending_lines > 0 {
+                    self.pending_lines -= 1;
+                    resp.push_str("ok\n");
+                }
+                if resp.is_empty() {
+                    return Ok(0);
+                }
+                let bytes = resp.as_bytes();
+                let n = bytes.len().min(buf.len());
+                buf[..n].copy_from_slice(&bytes[..n]);
+                Ok(n)
+            }
+        }
+
+        let lines = gcode_lines(2);
+        let mut transport = NoisyGrbl {
+            banner_sent: false,
+            pending_lines: 0,
+        };
+        let mut events = Vec::new();
+        stream(
+            &mut transport,
+            &lines,
+            StreamConfig::default(),
+            || None,
+            |e| events.push(e),
+        )
+        .unwrap();
+
+        assert_eq!(events.last(), Some(&StreamEvent::Done));
+        assert!(events.contains(&StreamEvent::Acked { line: 0 }));
+        assert!(events.contains(&StreamEvent::Acked { line: 1 }));
     }
 
     #[test]
