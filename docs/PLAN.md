@@ -71,11 +71,11 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **77%**
+Overall: **78%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 86 | 11/14 |
+| M1 MVP | In progress | 87 | 12/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
@@ -88,7 +88,7 @@ Overall: **77%**
 | R-05 Plotter process settings | Not started | 60 | T-08, T-14 |
 | R-06 Generate G-code with mandatory safety checks | Not started | 73 | T-09, T-10, T-14 |
 | R-07 Edit G-code with a toolpath preview | Not started | 60 | T-10, T-14 |
-| R-08 Send over USB serial or network | Not started | 45 | T-11, T-12, T-13, T-14 |
+| R-08 Send over USB serial or network | Not started | 50 | T-11, T-12, T-13, T-14 |
 | R-09 Save G-code for an SD card | Not started | 33 | T-11, T-13, T-14 |
 | R-10 Load an image and convert it to vector | Not started | 0 | - |
 | R-11 Laser and CNC G-code generation | Not started | 0 | - |
@@ -107,7 +107,7 @@ Overall: **77%**
 | T-09 | Plotter G-code generator + safety checks + golden files | M1 | main (test-writer) | Done | 100 | 5/5 | - | - |
 | T-10 | G-code panel: CodeMirror editor, toolpath preview, re-check | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/15 |
 | T-11 | Machine link transports: serial port list/open, TCP, file write | M1 | main (security-auditor) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/25 |
-| T-12 | GRBL streamer: character counting, hold/resume/reset, status, alarms; fake GRBL | M1 | main (test-writer) | In progress | 80 | 4/5 | - | - |
+| T-12 | GRBL streamer: character counting, hold/resume/reset, status, alarms; fake GRBL | M1 | main (test-writer) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/27 |
 | T-13 | Send panel: connect, progress, hold/stop, alarms, Linux dialout hint, Save for SD | M1 | main | Not started | 0 | 0/6 | - | - |
 | T-14 | Core-journey e2e: open SVG to send to mocked GRBL, with axe and screenshots | M1 | main (test-writer) | Not started | 0 | 0/4 | - | - |
 | T-15 | Brand palette, typography and logo | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
@@ -263,7 +263,7 @@ Overall: **77%**
 | T-12.2 Character-counting streamer | Done | 100 | - |
 | T-12.3 Realtime commands and status polling | Done | 100 | - |
 | T-12.4 Alarm, error and timeout handling | Done | 100 | - |
-| T-12.5 Definition of done verified - evidence: | In progress | 0 | - |
+| T-12.5 Definition of done verified - evidence: merged to main in PR #27; code-reviewer APPROVED (2 rounds: 1 blocking resume/timeout fix, 1 should-fix noise-accounting fix, both independently re-verified); security-auditor APPROVED (1 HIGH, 2 MEDIUM, 2 LOW all fixed and verified); rustfmt/clippy(-D warnings)/cargo test (38 tests)/typecheck/plan all green in CI on Windows and Linux | Done | 100 | - |
 
 </details>
 
