@@ -85,9 +85,11 @@ coupling (D-08).
 
 ## 4. Interfaces
 
-- The UI calls Rust only through typed Tauri commands and events. Skeleton: `health`, `log_frontend_error`.
-  Planned: `list_ports`, `connect`, `disconnect`, `stream`, `hold`, `resume`, `reset`, `status` (event),
-  `save_gcode`, `load_profiles`, `save_profile`.
+- The UI calls Rust only through typed Tauri commands and events. Implemented: `health`,
+  `log_frontend_error`; profile commands (T-08); `list_ports`/`connect`/`disconnect`/`send_line`/
+  `save_gcode` (T-11); `start_job`/`hold_job`/`resume_job`/`stop_job`/`query_job_status` with
+  progress pushed as a `grbl-job-event` event (T-12). T-13 (S-04 Send panel) wires the UI to these
+  existing commands; no further backend commands are planned for the machine link.
 - No shell is ever run. Capabilities in `src-tauri/capabilities/default.json` grant only what a decision allows.
 - Machine link: GRBL 1.1 character-counting streaming (127-byte RX buffer), realtime `!` (feed hold),
   `~` (cycle start), `0x18` (soft reset), `?` status polling. Serial default 115200 baud. TCP for network

@@ -1,6 +1,6 @@
-//! Machine link (C-08): serial and TCP transports, connection registry, and file write.
-//! Open transports are held in Tauri managed state keyed by a connection id so the streamer
-//! (T-13) can reuse an open connection (D-11). No streaming logic lives here yet.
+//! Machine link (C-08): serial and TCP transports, connection registry, file write, and the GRBL
+//! streaming protocol. Open transports are held in Tauri managed state keyed by a connection id
+//! so the streamer can reuse an open connection (D-11).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
+pub mod grbl;
 pub mod save;
 pub mod serial;
 pub mod tcp;
@@ -48,8 +49,9 @@ pub struct ConnectionManager {
 }
 
 /// Each transport sits behind its own lock so blocking I/O on one connection never holds the
-/// registry lock; a concurrent disconnect or realtime stop (T-13) can always reach the registry.
-type TransportHandle = Arc<Mutex<Box<dyn Transport>>>;
+/// registry lock; a concurrent disconnect or realtime stop can always reach the registry. Visible
+/// to the grbl module so a job's background thread can hold one connection's lock for a whole job.
+pub(crate) type TransportHandle = Arc<Mutex<Box<dyn Transport>>>;
 
 #[derive(Default)]
 struct Connections {
@@ -91,23 +93,25 @@ impl ConnectionManager {
         Ok(())
     }
 
-    /// Write one line to a connection and read whatever response is available. This is the basic
-    /// transport primitive; T-13's streamer builds character-counting flow control on top of it.
-    pub fn send_line(&self, id: &str, line: &str) -> Result<String, String> {
-        // Hold the registry lock only long enough to clone the per-connection handle, so blocking
-        // I/O below never blocks a concurrent disconnect or realtime stop on the registry.
-        let handle = {
-            let inner = self
-                .inner
-                .lock()
-                .map_err(|_| "Connection registry is poisoned".to_string())?;
-            inner
-                .open
-                .get(id)
-                .cloned()
-                .ok_or_else(|| format!("No such connection: {id}"))?
-        };
+    /// Clone out the handle for one connection's transport. Holds the registry lock only long
+    /// enough to clone the `Arc`, so blocking I/O on the returned handle never blocks a concurrent
+    /// disconnect or realtime stop on the registry itself.
+    pub(crate) fn handle(&self, id: &str) -> Result<TransportHandle, String> {
+        let inner = self
+            .inner
+            .lock()
+            .map_err(|_| "Connection registry is poisoned".to_string())?;
+        inner
+            .open
+            .get(id)
+            .cloned()
+            .ok_or_else(|| format!("No such connection: {id}"))
+    }
 
+    /// Write one line to a connection and read whatever response is available. This is the basic
+    /// transport primitive; the grbl streamer builds character-counting flow control on top of it.
+    pub fn send_line(&self, id: &str, line: &str) -> Result<String, String> {
+        let handle = self.handle(id)?;
         let mut transport = handle
             .lock()
             .map_err(|_| "Connection is in use or poisoned".to_string())?;
@@ -162,9 +166,16 @@ pub fn connect(
     manager.register(transport)
 }
 
-/// Close and forget a connection. Unknown ids are an error.
+/// Close and forget a connection. Unknown ids are an error. Stops any job running on this
+/// connection first (best-effort: the stop is signalled, not waited for) so a disconnect cannot
+/// leave G-code still streaming to the machine behind the user's back.
 #[tauri::command]
-pub fn disconnect(id: String, manager: State<'_, ConnectionManager>) -> Result<(), String> {
+pub fn disconnect(
+    id: String,
+    manager: State<'_, ConnectionManager>,
+    jobs: State<'_, grbl::JobManager>,
+) -> Result<(), String> {
+    let _ = jobs.stop_for_connection(&id);
     manager.remove(&id)
 }
 
