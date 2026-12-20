@@ -122,8 +122,9 @@ impl JobManager {
 
 /// Start streaming `lines` to an already-open connection. Returns a job id immediately; the job
 /// runs on its own thread, holding that connection's transport lock for the whole job. Fails if
-/// a job is already running on this connection, or if `lines` is empty/too large/has a line that
-/// could never fit the RX window. Progress arrives via `grbl-job-event` events.
+/// a job is already running on this connection, or if `lines` is too large or has a line that
+/// could never fit the RX window (an empty job is allowed: it completes immediately with no
+/// lines sent). Progress arrives via `grbl-job-event` events.
 #[tauri::command]
 pub fn start_job(
     connection_id: String,
@@ -169,10 +170,11 @@ pub fn start_job(
 
         match transport.lock() {
             Ok(mut guard) => {
-                // Guard against a panic inside stream() with catch_unwind: the registry cleanup
-                // below must still run (otherwise the job entry leaks and connection_id stays
-                // marked busy forever), even though a panic here would still poison the transport
-                // mutex itself (expected; recover via disconnect/reconnect).
+                // Guard against a panic inside stream() with catch_unwind: without it, a panic
+                // would unwind straight past the registry cleanup below, leaking the job entry
+                // and leaving connection_id marked busy forever. Because the panic is caught here
+                // rather than propagating further, `guard` is dropped normally afterwards — the
+                // transport mutex is not poisoned and the connection stays usable.
                 let result = panic::catch_unwind(AssertUnwindSafe(|| {
                     stream(
                         &mut **guard,
