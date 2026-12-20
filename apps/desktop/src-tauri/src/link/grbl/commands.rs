@@ -5,6 +5,7 @@
 //! commands always reachable" requirement).
 
 use std::collections::HashMap;
+use std::panic::{self, AssertUnwindSafe};
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
@@ -22,8 +23,13 @@ struct JobEventPayload {
 
 type ControlSlot = Arc<Mutex<Option<Control>>>;
 
+/// Hard cap on a job's line count: generous for any real plotter job, but bounds memory from a
+/// malformed or hostile caller (security minimum: validate every command argument).
+const MAX_JOB_LINES: usize = 200_000;
+
 /// Registry of running jobs, keyed by job id, so hold/resume/stop/status can reach the right
-/// background thread. Entries are removed once the job reaches a terminal state.
+/// background thread, and by connection id, so at most one job runs per connection at a time and
+/// `disconnect` can stop whatever is running before removing the connection.
 #[derive(Default)]
 pub struct JobManager {
     inner: Mutex<Jobs>,
@@ -33,18 +39,34 @@ pub struct JobManager {
 struct Jobs {
     next_id: u64,
     control: HashMap<String, ControlSlot>,
+    job_for_connection: HashMap<String, String>,
+    connection_for_job: HashMap<String, String>,
 }
 
 impl JobManager {
-    fn register(&self) -> Result<(String, ControlSlot), String> {
+    /// Register a new job for `connection_id`. Fails if a job is already running on that
+    /// connection, so a second `start_job` cannot silently queue behind the first and then fire
+    /// unexpectedly once it finishes.
+    fn register(&self, connection_id: &str) -> Result<(String, ControlSlot), String> {
         let mut inner = self
             .inner
             .lock()
             .map_err(|_| "Job registry is poisoned".to_string())?;
+        if inner.job_for_connection.contains_key(connection_id) {
+            return Err(format!(
+                "A job is already running on connection {connection_id}"
+            ));
+        }
         inner.next_id += 1;
         let id = format!("job-{}", inner.next_id);
         let slot: ControlSlot = Arc::new(Mutex::new(None));
         inner.control.insert(id.clone(), slot.clone());
+        inner
+            .job_for_connection
+            .insert(connection_id.to_string(), id.clone());
+        inner
+            .connection_for_job
+            .insert(id.clone(), connection_id.to_string());
         Ok((id, slot))
     }
 
@@ -63,9 +85,28 @@ impl JobManager {
         Ok(())
     }
 
+    /// Signal `Stop` to whatever job is running on `connection_id`, if any. Not an error if
+    /// nothing is running — this is called unconditionally from `disconnect`.
+    pub(crate) fn stop_for_connection(&self, connection_id: &str) -> Result<(), String> {
+        let job_id = {
+            let inner = self
+                .inner
+                .lock()
+                .map_err(|_| "Job registry is poisoned".to_string())?;
+            inner.job_for_connection.get(connection_id).cloned()
+        };
+        match job_id {
+            Some(id) => self.set_control(&id, Control::Stop),
+            None => Ok(()),
+        }
+    }
+
     fn remove(&self, id: &str) {
         if let Ok(mut inner) = self.inner.lock() {
             inner.control.remove(id);
+            if let Some(conn_id) = inner.connection_for_job.remove(id) {
+                inner.job_for_connection.remove(&conn_id);
+            }
         }
     }
 
@@ -80,8 +121,9 @@ impl JobManager {
 }
 
 /// Start streaming `lines` to an already-open connection. Returns a job id immediately; the job
-/// runs on its own thread, holding that connection's transport lock for the whole job (only one
-/// job may run per connection at a time). Progress arrives via `grbl-job-event` events.
+/// runs on its own thread, holding that connection's transport lock for the whole job. Fails if
+/// a job is already running on this connection, or if `lines` is empty/too large/has a line that
+/// could never fit the RX window. Progress arrives via `grbl-job-event` events.
 #[tauri::command]
 pub fn start_job(
     connection_id: String,
@@ -90,8 +132,27 @@ pub fn start_job(
     connections: State<'_, ConnectionManager>,
     jobs: State<'_, JobManager>,
 ) -> Result<String, String> {
+    if lines.len() > MAX_JOB_LINES {
+        return Err(format!(
+            "Job has {} lines, exceeding the limit of {MAX_JOB_LINES}",
+            lines.len()
+        ));
+    }
+    let config = StreamConfig::default();
+    if let Some((i, line)) = lines
+        .iter()
+        .enumerate()
+        .find(|(_, l)| l.len() + 1 > config.rx_buffer_bytes)
+    {
+        return Err(format!(
+            "Line {i} is {} bytes, which can never fit the {}-byte RX buffer",
+            line.len() + 1,
+            config.rx_buffer_bytes
+        ));
+    }
+
     let transport = connections.handle(&connection_id)?;
-    let (job_id, control) = jobs.register()?;
+    let (job_id, control) = jobs.register(&connection_id)?;
 
     let emit_id = job_id.clone();
     let thread_app = app.clone();
@@ -108,13 +169,22 @@ pub fn start_job(
 
         match transport.lock() {
             Ok(mut guard) => {
-                let _ = stream(
-                    &mut **guard,
-                    &lines,
-                    StreamConfig::default(),
-                    || control.lock().ok().and_then(|mut c| c.take()),
-                    |event| emit(&thread_app, event),
-                );
+                // Guard against a panic inside stream() with catch_unwind: the registry cleanup
+                // below must still run (otherwise the job entry leaks and connection_id stays
+                // marked busy forever), even though a panic here would still poison the transport
+                // mutex itself (expected; recover via disconnect/reconnect).
+                let result = panic::catch_unwind(AssertUnwindSafe(|| {
+                    stream(
+                        &mut **guard,
+                        &lines,
+                        StreamConfig::default(),
+                        || control.lock().ok().and_then(|mut c| c.take()),
+                        |event| emit(&thread_app, event),
+                    )
+                }));
+                if result.is_err() {
+                    emit(&thread_app, StreamEvent::ConnectionLost { line: 0 });
+                }
             }
             Err(_) => emit(&thread_app, StreamEvent::ConnectionLost { line: 0 }),
         }
@@ -164,7 +234,7 @@ mod tests {
     #[test]
     fn register_tracks_the_job_until_removed() {
         let jobs = JobManager::default();
-        let (id, _slot) = jobs.register().unwrap();
+        let (id, _slot) = jobs.register("conn-1").unwrap();
         assert_eq!(jobs.running(), vec![id.clone()]);
         assert!(jobs.set_control(&id, Control::Stop).is_ok());
         jobs.remove(&id);
@@ -175,10 +245,44 @@ mod tests {
     #[test]
     fn control_slot_delivers_the_latest_request() {
         let jobs = JobManager::default();
-        let (id, slot) = jobs.register().unwrap();
+        let (id, slot) = jobs.register("conn-1").unwrap();
         jobs.set_control(&id, Control::Hold).unwrap();
         assert_eq!(slot.lock().unwrap().take(), Some(Control::Hold));
         // Taking clears the slot until the next set_control.
         assert_eq!(*slot.lock().unwrap(), None);
+    }
+
+    #[test]
+    fn only_one_job_per_connection_at_a_time() {
+        let jobs = JobManager::default();
+        let (first, _slot) = jobs.register("conn-1").unwrap();
+        assert!(jobs.register("conn-1").is_err());
+        // A different connection is unaffected.
+        assert!(jobs.register("conn-2").is_ok());
+        jobs.remove(&first);
+        // Once the first job is removed, the connection is free again.
+        assert!(jobs.register("conn-1").is_ok());
+    }
+
+    #[test]
+    fn stop_for_connection_signals_the_running_job_and_is_a_no_op_otherwise() {
+        let jobs = JobManager::default();
+        // No job running: not an error.
+        assert!(jobs.stop_for_connection("conn-1").is_ok());
+
+        let (id, slot) = jobs.register("conn-1").unwrap();
+        assert!(jobs.stop_for_connection("conn-1").is_ok());
+        assert_eq!(slot.lock().unwrap().take(), Some(Control::Stop));
+        let _ = id;
+    }
+
+    #[test]
+    fn removing_a_job_frees_its_connection_slot() {
+        let jobs = JobManager::default();
+        let (id, _slot) = jobs.register("conn-1").unwrap();
+        jobs.remove(&id);
+        // stop_for_connection on a now-empty connection is a no-op, not an error.
+        assert!(jobs.stop_for_connection("conn-1").is_ok());
+        assert!(jobs.register("conn-1").is_ok());
     }
 }

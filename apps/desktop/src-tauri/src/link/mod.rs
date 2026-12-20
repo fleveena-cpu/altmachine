@@ -166,9 +166,16 @@ pub fn connect(
     manager.register(transport)
 }
 
-/// Close and forget a connection. Unknown ids are an error.
+/// Close and forget a connection. Unknown ids are an error. Stops any job running on this
+/// connection first (best-effort: the stop is signalled, not waited for) so a disconnect cannot
+/// leave G-code still streaming to the machine behind the user's back.
 #[tauri::command]
-pub fn disconnect(id: String, manager: State<'_, ConnectionManager>) -> Result<(), String> {
+pub fn disconnect(
+    id: String,
+    manager: State<'_, ConnectionManager>,
+    jobs: State<'_, grbl::JobManager>,
+) -> Result<(), String> {
+    let _ = jobs.stop_for_connection(&id);
     manager.remove(&id)
 }
 

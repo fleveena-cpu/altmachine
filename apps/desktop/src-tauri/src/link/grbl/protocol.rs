@@ -21,6 +21,10 @@ const SOFT_RESET: u8 = 0x18; // Ctrl-X
 /// Status report request.
 const STATUS_QUERY: u8 = 0x3f; // '?'
 
+/// Cap on the unterminated-response buffer. A real GRBL line/status report is a few dozen bytes;
+/// a device that never sends `\n` must not be allowed to grow this without bound.
+const MAX_PARTIAL_BYTES: usize = 4096;
+
 /// A control request the caller can inject between streaming steps. Checked every loop iteration,
 /// so it reaches the wire before the next line is queued (the "sent immediately" requirement).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -172,6 +176,15 @@ pub fn stream(
         };
         if n > 0 {
             partial.push_str(&String::from_utf8_lossy(&read_buf[..n]));
+            if partial.len() > MAX_PARTIAL_BYTES {
+                // No newline in a very long stretch of bytes: a malformed or adversarial device,
+                // not a real GRBL. Treat the connection as unusable rather than growing forever.
+                let line = in_flight.front().map_or(next_line, |f| f.line);
+                on_event(StreamEvent::ConnectionLost { line });
+                return Err(format!(
+                    "No line terminator within {MAX_PARTIAL_BYTES} bytes; device response unreadable"
+                ));
+            }
             while let Some(idx) = partial.find('\n') {
                 let resp = partial[..idx].trim().to_string();
                 partial.drain(..=idx);
@@ -496,6 +509,48 @@ mod tests {
         let mut transport = DyingTransport {
             fail_after_writes: 2,
             writes: 0,
+        };
+        let mut events = Vec::new();
+        let result = stream(
+            &mut transport,
+            &lines,
+            StreamConfig::default(),
+            || None,
+            |e| events.push(e),
+        );
+
+        assert!(result.is_err());
+        assert!(matches!(
+            events.last(),
+            Some(StreamEvent::ConnectionLost { .. })
+        ));
+    }
+
+    #[test]
+    fn a_device_that_never_sends_a_newline_is_rejected_not_grown_forever() {
+        // Streams bytes with no '\n' at all, well past MAX_PARTIAL_BYTES, to prove the response
+        // buffer is capped rather than growing without bound on a malformed/adversarial device.
+        struct GarbageTransport {
+            remaining: usize,
+        }
+        impl Transport for GarbageTransport {
+            fn write_all(&mut self, _data: &[u8]) -> Result<(), String> {
+                Ok(())
+            }
+            fn read(&mut self, buf: &mut [u8]) -> Result<usize, String> {
+                if self.remaining == 0 {
+                    return Ok(0);
+                }
+                let n = buf.len().min(self.remaining);
+                buf[..n].fill(b'x');
+                self.remaining -= n;
+                Ok(n)
+            }
+        }
+
+        let lines = gcode_lines(1);
+        let mut transport = GarbageTransport {
+            remaining: MAX_PARTIAL_BYTES * 2,
         };
         let mut events = Vec::new();
         let result = stream(
