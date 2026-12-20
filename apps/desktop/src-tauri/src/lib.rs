@@ -2,6 +2,7 @@
 //! The UI talks to it only through the typed commands below (docs/ARCHITECTURE.md, Interfaces).
 
 mod health;
+mod link;
 mod logging;
 mod paths;
 mod profiles;
@@ -43,6 +44,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .manage(AppState { run_id })
+        .manage(link::ConnectionManager::default())
         .invoke_handler(tauri::generate_handler![
             health,
             log_frontend_error,
@@ -54,6 +56,11 @@ pub fn run() {
             profiles::delete_plotter_profile,
             profiles::validate_machine_profile,
             profiles::validate_plotter_profile,
+            link::list_ports,
+            link::connect,
+            link::disconnect,
+            link::send_line,
+            link::save::save_gcode,
         ])
         .run(tauri::generate_context!())
         .expect("error while running AltMachine");
