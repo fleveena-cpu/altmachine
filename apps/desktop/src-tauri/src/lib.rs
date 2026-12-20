@@ -45,6 +45,7 @@ pub fn run() {
     tauri::Builder::default()
         .manage(AppState { run_id })
         .manage(link::ConnectionManager::default())
+        .manage(link::grbl::JobManager::default())
         .invoke_handler(tauri::generate_handler![
             health,
             log_frontend_error,
@@ -61,6 +62,11 @@ pub fn run() {
             link::disconnect,
             link::send_line,
             link::save::save_gcode,
+            link::grbl::commands::start_job,
+            link::grbl::commands::hold_job,
+            link::grbl::commands::resume_job,
+            link::grbl::commands::stop_job,
+            link::grbl::commands::query_job_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running AltMachine");
