@@ -1,0 +1,227 @@
+//! Machine link (C-08): serial and TCP transports, connection registry, and file write.
+//! Open transports are held in Tauri managed state keyed by a connection id so the streamer
+//! (T-13) can reuse an open connection (D-11). No streaming logic lives here yet.
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+use tauri::State;
+
+pub mod save;
+pub mod serial;
+pub mod tcp;
+
+/// A duplex byte transport to a machine. `read` returns 0 on timeout rather than erroring.
+pub trait Transport: Send {
+    fn write_all(&mut self, data: &[u8]) -> Result<(), String>;
+    fn read(&mut self, buf: &mut [u8]) -> Result<usize, String>;
+}
+
+/// A discovered serial port with a human-friendly driver hint.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct PortInfo {
+    pub name: String,
+    #[serde(rename = "driverHint")]
+    pub driver_hint: String,
+}
+
+/// How to open a connection. Mirrors the profile connection shape (`type`: serial | tcp).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum ConnectionConfig {
+    Serial {
+        port: String,
+        #[serde(rename = "baudRate")]
+        baud_rate: Option<u32>,
+    },
+    Tcp {
+        host: String,
+        port: u16,
+    },
+}
+
+/// Registry of open transports, keyed by connection id.
+#[derive(Default)]
+pub struct ConnectionManager {
+    inner: Mutex<Connections>,
+}
+
+#[derive(Default)]
+struct Connections {
+    next_id: u64,
+    open: HashMap<String, Box<dyn Transport>>,
+}
+
+impl ConnectionManager {
+    /// Number of currently open connections (test helper).
+    #[cfg(test)]
+    pub fn open_count(&self) -> usize {
+        self.inner.lock().map(|c| c.open.len()).unwrap_or(0)
+    }
+
+    /// Register an open transport, returning its new connection id.
+    pub fn register(&self, transport: Box<dyn Transport>) -> Result<String, String> {
+        let mut inner = self
+            .inner
+            .lock()
+            .map_err(|_| "Connection registry is poisoned".to_string())?;
+        inner.next_id += 1;
+        let id = format!("conn-{}", inner.next_id);
+        inner.open.insert(id.clone(), transport);
+        Ok(id)
+    }
+
+    /// Close and forget a connection. Unknown ids are an error.
+    pub fn remove(&self, id: &str) -> Result<(), String> {
+        let mut inner = self
+            .inner
+            .lock()
+            .map_err(|_| "Connection registry is poisoned".to_string())?;
+        inner
+            .open
+            .remove(id)
+            .ok_or_else(|| format!("No such connection: {id}"))?;
+        Ok(())
+    }
+
+    /// Write one line to a connection and read whatever response is available. This is the basic
+    /// transport primitive; T-13's streamer builds character-counting flow control on top of it.
+    pub fn send_line(&self, id: &str, line: &str) -> Result<String, String> {
+        let mut inner = self
+            .inner
+            .lock()
+            .map_err(|_| "Connection registry is poisoned".to_string())?;
+        let transport = inner
+            .open
+            .get_mut(id)
+            .ok_or_else(|| format!("No such connection: {id}"))?;
+
+        transport.write_all(line.as_bytes())?;
+
+        // Poll briefly for a response; read() returns 0 on a timeout rather than erroring.
+        let mut buf = [0u8; 512];
+        for _ in 0..READ_POLLS {
+            let n = transport.read(&mut buf)?;
+            if n > 0 {
+                return Ok(String::from_utf8_lossy(&buf[..n]).to_string());
+            }
+        }
+        Ok(String::new())
+    }
+}
+
+/// How many times `send_line` polls for a response before giving up (each read has its own timeout).
+const READ_POLLS: usize = 20;
+
+/// Open a transport for the given configuration (no registry involved; used by `connect` and tests).
+pub fn open_transport(config: ConnectionConfig) -> Result<Box<dyn Transport>, String> {
+    match config {
+        ConnectionConfig::Serial { port, baud_rate } => {
+            serial::open(&port, baud_rate.unwrap_or(115200))
+        }
+        ConnectionConfig::Tcp { host, port } => tcp::open(&host, port),
+    }
+}
+
+/// List available serial ports, each with a driver hint.
+#[tauri::command]
+pub fn list_ports() -> Result<Vec<PortInfo>, String> {
+    let ports =
+        serialport::available_ports().map_err(|e| format!("Failed to list serial ports: {e}"))?;
+    Ok(ports
+        .into_iter()
+        .map(|p| PortInfo {
+            name: p.port_name,
+            driver_hint: serial::driver_hint(&p.port_type),
+        })
+        .collect())
+}
+
+/// Open a connection and register it, returning its id.
+#[tauri::command]
+pub fn connect(
+    config: ConnectionConfig,
+    manager: State<'_, ConnectionManager>,
+) -> Result<String, String> {
+    let transport = open_transport(config)?;
+    manager.register(transport)
+}
+
+/// Close and forget a connection. Unknown ids are an error.
+#[tauri::command]
+pub fn disconnect(id: String, manager: State<'_, ConnectionManager>) -> Result<(), String> {
+    manager.remove(&id)
+}
+
+/// Write one line to an open connection and return any immediate response.
+#[tauri::command]
+pub fn send_line(
+    id: String,
+    line: String,
+    manager: State<'_, ConnectionManager>,
+) -> Result<String, String> {
+    manager.send_line(&id, &line)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::TcpListener;
+
+    #[test]
+    fn list_ports_does_not_error() {
+        // CI has no serial devices; listing should still succeed (possibly empty).
+        assert!(list_ports().is_ok());
+    }
+
+    #[test]
+    fn register_and_remove_track_open_connections() {
+        // Use a real loopback TCP transport so we exercise the registry end to end.
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let transport = open_transport(ConnectionConfig::Tcp {
+            host: "127.0.0.1".to_string(),
+            port,
+        })
+        .unwrap();
+
+        let manager = ConnectionManager::default();
+        assert_eq!(manager.open_count(), 0);
+        let id = manager.register(transport).unwrap();
+        assert_eq!(manager.open_count(), 1);
+        assert!(manager.remove(&id).is_ok());
+        assert_eq!(manager.open_count(), 0);
+        assert!(manager.remove(&id).is_err()); // double-remove is an error
+    }
+
+    #[test]
+    fn send_line_writes_and_reads_a_response() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::thread;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = thread::spawn(move || {
+            let (mut sock, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 64];
+            let n = sock.read(&mut buf).unwrap();
+            assert_eq!(&buf[..n], b"G0 X0\n");
+            sock.write_all(b"ok\n").unwrap();
+        });
+
+        let manager = ConnectionManager::default();
+        let transport = open_transport(ConnectionConfig::Tcp {
+            host: "127.0.0.1".to_string(),
+            port,
+        })
+        .unwrap();
+        let id = manager.register(transport).unwrap();
+
+        let response = manager.send_line(&id, "G0 X0\n").unwrap();
+        assert_eq!(response, "ok\n");
+        assert!(manager.send_line("conn-nope", "x").is_err());
+        server.join().unwrap();
+    }
+}

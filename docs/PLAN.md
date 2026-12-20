@@ -71,11 +71,11 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **67%**
+Overall: **70%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 74 | 10/14 |
+| M1 MVP | In progress | 78 | 10/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
@@ -88,8 +88,8 @@ Overall: **67%**
 | R-05 Plotter process settings | Not started | 60 | T-08, T-14 |
 | R-06 Generate G-code with mandatory safety checks | Not started | 73 | T-09, T-10, T-14 |
 | R-07 Edit G-code with a toolpath preview | Not started | 60 | T-10, T-14 |
-| R-08 Send over USB serial or network | Not started | 0 | T-11, T-12, T-13, T-14 |
-| R-09 Save G-code for an SD card | Not started | 0 | T-11, T-13, T-14 |
+| R-08 Send over USB serial or network | Not started | 15 | T-11, T-12, T-13, T-14 |
+| R-09 Save G-code for an SD card | Not started | 20 | T-11, T-13, T-14 |
 | R-10 Load an image and convert it to vector | Not started | 0 | - |
 | R-11 Laser and CNC G-code generation | Not started | 0 | - |
 | R-12 Calibration test patterns per machine | Not started | 0 | - |
@@ -106,7 +106,7 @@ Overall: **67%**
 | T-08 | Profile store + Profiles panel (machine + plotter settings) | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/10 |
 | T-09 | Plotter G-code generator + safety checks + golden files | M1 | main (test-writer) | Done | 100 | 5/5 | - | - |
 | T-10 | G-code panel: CodeMirror editor, toolpath preview, re-check | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/15 |
-| T-11 | Machine link transports: serial port list/open, TCP, file write | M1 | main (security-auditor) | Not started | 0 | 0/5 | - | - |
+| T-11 | Machine link transports: serial port list/open, TCP, file write | M1 | main (security-auditor) | In progress | 60 | 3/5 | - | - |
 | T-12 | GRBL streamer: character counting, hold/resume/reset, status, alarms; fake GRBL | M1 | main (test-writer) | Not started | 0 | 0/5 | - | - |
 | T-13 | Send panel: connect, progress, hold/stop, alarms, Linux dialout hint, Save for SD | M1 | main | Not started | 0 | 0/6 | - | - |
 | T-14 | Core-journey e2e: open SVG to send to mocked GRBL, with axe and screenshots | M1 | main (test-writer) | Not started | 0 | 0/4 | - | - |
@@ -247,9 +247,9 @@ Overall: **67%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-11.1 Transport trait with serial and TCP implementations | Not started | 0 | - |
-| T-11.2 list_ports, connect, disconnect commands | Not started | 0 | - |
-| T-11.3 save_gcode command | Not started | 0 | - |
+| T-11.1 Transport trait with serial and TCP implementations | Done | 100 | - |
+| T-11.2 list_ports, connect, disconnect commands | Done | 100 | - |
+| T-11.3 save_gcode command | Done | 100 | - |
 | T-11.4 security-auditor review of I/O commands | Not started | 0 | - |
 | T-11.5 Definition of done verified - evidence: | Not started | 0 | - |
 
@@ -343,6 +343,7 @@ Overall: **67%**
 | D-08 | 2026-12-13 | T-07 edit model: pure transform functions (translate/scale/rotate/delete) in packages/core return new Documents; undo/redo is a Document-snapshot history in the editor, not in the core. Keeps core pure; reuses T-03 hash for the dirty check | Owner (chat approval) |
 | D-09 | 2026-12-13 | T-10 G-code panel: a pure parseGCode(text) and checkGCode(text, profiles) are added to packages/core (C-06) so edited G-code text is re-checked and previewed from the text itself, not by regenerating from the document. Keeps parsing and safety pure and testable | Owner (chat approval) |
 | D-10 | 2026-12-13 | CSP keeps style-src 'unsafe-inline' (scaffold default) because CodeMirror 6 injects runtime styles via style-mod; script-src stays strict ('self', no inline). Recorded per security-auditor so it is not mistaken for drift | Owner (chat approval) / security-auditor |
+| D-11 | 2026-12-13 | T-11 machine link: open transports held in Tauri managed state keyed by connection id (needed by T-13's streamer); save_gcode is a validated Rust command (path + .gcode/.nc extension, std::fs write); native save dialog deferred to T-13 (S-04). No new dependency or Tauri capability in T-11 | Owner (chat approval) |
 
 ## Change log
 
@@ -351,6 +352,7 @@ Overall: **67%**
 | 2026-12-12 | Scaffold v0.1.0: docs, Claude Code config, plan, walking skeleton |
 | 2026-12-13 | T-07 started; D-08 recorded (pure transforms in core, undo history in editor); ARCHITECTURE.md data model updated |
 | 2026-12-13 | T-10 started; D-09 recorded (pure G-code parser + checker in core); ARCHITECTURE.md C-06 updated |
+| 2026-12-13 | T-11 started; D-11 recorded (held transports in managed state, validated save_gcode; save dialog deferred to T-13) |
 
 ## Open questions
 
