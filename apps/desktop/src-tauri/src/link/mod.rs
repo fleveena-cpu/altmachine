@@ -3,7 +3,7 @@
 //! (T-13) can reuse an open connection (D-11). No streaming logic lives here yet.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 use tauri::State;
@@ -47,10 +47,14 @@ pub struct ConnectionManager {
     inner: Mutex<Connections>,
 }
 
+/// Each transport sits behind its own lock so blocking I/O on one connection never holds the
+/// registry lock; a concurrent disconnect or realtime stop (T-13) can always reach the registry.
+type TransportHandle = Arc<Mutex<Box<dyn Transport>>>;
+
 #[derive(Default)]
 struct Connections {
     next_id: u64,
-    open: HashMap<String, Box<dyn Transport>>,
+    open: HashMap<String, TransportHandle>,
 }
 
 impl ConnectionManager {
@@ -68,7 +72,9 @@ impl ConnectionManager {
             .map_err(|_| "Connection registry is poisoned".to_string())?;
         inner.next_id += 1;
         let id = format!("conn-{}", inner.next_id);
-        inner.open.insert(id.clone(), transport);
+        inner
+            .open
+            .insert(id.clone(), Arc::new(Mutex::new(transport)));
         Ok(id)
     }
 
@@ -88,15 +94,23 @@ impl ConnectionManager {
     /// Write one line to a connection and read whatever response is available. This is the basic
     /// transport primitive; T-13's streamer builds character-counting flow control on top of it.
     pub fn send_line(&self, id: &str, line: &str) -> Result<String, String> {
-        let mut inner = self
-            .inner
-            .lock()
-            .map_err(|_| "Connection registry is poisoned".to_string())?;
-        let transport = inner
-            .open
-            .get_mut(id)
-            .ok_or_else(|| format!("No such connection: {id}"))?;
+        // Hold the registry lock only long enough to clone the per-connection handle, so blocking
+        // I/O below never blocks a concurrent disconnect or realtime stop on the registry.
+        let handle = {
+            let inner = self
+                .inner
+                .lock()
+                .map_err(|_| "Connection registry is poisoned".to_string())?;
+            inner
+                .open
+                .get(id)
+                .cloned()
+                .ok_or_else(|| format!("No such connection: {id}"))?
+        };
 
+        let mut transport = handle
+            .lock()
+            .map_err(|_| "Connection is in use or poisoned".to_string())?;
         transport.write_all(line.as_bytes())?;
 
         // Poll briefly for a response; read() returns 0 on a timeout rather than erroring.
