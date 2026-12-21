@@ -109,7 +109,7 @@ Overall: **89%**
 | T-11 | Machine link transports: serial port list/open, TCP, file write | M1 | main (security-auditor) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/25 |
 | T-12 | GRBL streamer: character counting, hold/resume/reset, status, alarms; fake GRBL | M1 | main (test-writer) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/27 |
 | T-13 | Send panel: connect, progress, hold/stop, alarms, Linux dialout hint, Save for SD | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/29 |
-| T-14 | Core-journey e2e: open SVG to send to mocked GRBL, with axe and screenshots | M1 | main (test-writer) | Done | 100 | 5/5 | - | - |
+| T-14 | Core-journey e2e: open SVG to send to mocked GRBL, with axe and screenshots | M1 | main (test-writer) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/32 |
 | T-15 | Brand palette, typography and logo | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-16 | Dark mode | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-17 | Icons, motion and micro-interactions | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
