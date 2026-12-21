@@ -141,6 +141,11 @@
   background-color: var(--am-color-surface);
 }
 
+.plotterItem.selected {
+  border-color: var(--am-color-primary);
+  background-color: var(--am-color-surface-selected);
+}
+
 .empty {
   text-align: center;
   color: var(--am-color-text-secondary);

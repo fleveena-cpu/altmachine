@@ -28,3 +28,8 @@ flowchart LR
 5. They generate G-code (S-03). Checks: pen up at start, before every travel and at the end; inside the work area.
 6. They edit the G-code if needed; edits re-run the checks; warnings show before sending.
 7. They send over USB serial or the network with progress, hold, resume and stop (S-04), or save a file for an SD card.
+
+The S-02..S-05 tabs (T-14) are reachable in any order, not just this sequence: the operator can jump to
+G-code or Send before picking a profile and sees a "no profile picked yet" state with a link back to
+Profiles, instead of the step above. Tabs keep their state when the operator switches away and back, so
+checking Diagnostics mid-job, for example, never interrupts a running send.

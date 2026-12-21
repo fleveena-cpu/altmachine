@@ -13,13 +13,16 @@ type Mode = "view" | "edit";
 
 export interface WorkspaceProps {
   onStatusChange?: (status: string) => void;
+  /** The loaded document (null when none), mirrored up so the side panel's G-code/Send tabs
+   * (S-03/S-04) can generate from and send the same geometry this screen shows. */
+  onDocumentChange?: (document: Document | null) => void;
 }
 
 // A throwaway empty document so the history hook always has a present; it is never shown
 // (the canvas only renders once a real document has loaded and state is "view").
 const EMPTY_DOC: Document = { id: "none", sourceName: "", units: "mm", paths: [] };
 
-export function Workspace({ onStatusChange }: WorkspaceProps) {
+export function Workspace({ onStatusChange, onDocumentChange }: WorkspaceProps) {
   const [state, setstate] = useState<WorkspaceState>("empty");
   const [mode, setMode] = useState<Mode>("view");
   const [error, setError] = useState<ImportSvgError | null>(null);
@@ -49,6 +52,10 @@ export function Workspace({ onStatusChange }: WorkspaceProps) {
       );
     }
   }, [state, document, history.isDirty, onStatusChange]);
+
+  useEffect(() => {
+    onDocumentChange?.(document);
+  }, [document, onDocumentChange]);
 
   const loadDocument = useCallback(
     (doc: Document, name: string) => {

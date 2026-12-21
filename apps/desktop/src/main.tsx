@@ -14,10 +14,10 @@ async function renderRoot(): Promise<React.ReactElement> {
   }
   if (import.meta.env.DEV && window.location.pathname === "/profiles") {
     const { PageShell } = await import("@altmachine/ui");
-    const { ProfilesPanel } = await import("./profiles/ProfilesPanel");
+    const { ProfilesDevHarness } = await import("./profiles/ProfilesDevHarness");
     return (
       <PageShell title="AltMachine — Profiles" statusBar={<span>Profiles</span>}>
-        <ProfilesPanel />
+        <ProfilesDevHarness />
       </PageShell>
     );
   }

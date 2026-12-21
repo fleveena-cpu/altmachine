@@ -71,25 +71,25 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **85%**
+Overall: **89%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 94 | 13/14 |
+| M1 MVP | Done | 100 | 14/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
-| R-01 Open one SVG or DXF into the Workspace | Not started | 85 | T-03, T-04, T-05, T-06, T-14 |
-| R-02 View mode: pan and zoom, plus a 2D dimension toggle | Not started | 63 | T-06, T-14 |
-| R-03 Edit mode on the same object's geometry and bounds | Not started | 63 | T-07, T-14 |
-| R-04 Machine profiles (type, work area, max feed, connection) | Not started | 60 | T-08, T-14 |
-| R-05 Plotter process settings | Not started | 60 | T-08, T-14 |
-| R-06 Generate G-code with mandatory safety checks | Not started | 73 | T-09, T-10, T-14 |
-| R-07 Edit G-code with a toolpath preview | Not started | 60 | T-10, T-14 |
-| R-08 Send over USB serial or network | Not started | 80 | T-11, T-12, T-13, T-14 |
-| R-09 Save G-code for an SD card | Not started | 73 | T-11, T-13, T-14 |
+| R-01 Open one SVG or DXF into the Workspace | Done | 100 | T-03, T-04, T-05, T-06, T-14 |
+| R-02 View mode: pan and zoom, plus a 2D dimension toggle | Done | 100 | T-06, T-14 |
+| R-03 Edit mode on the same object's geometry and bounds | Done | 100 | T-07, T-14 |
+| R-04 Machine profiles (type, work area, max feed, connection) | Done | 100 | T-08, T-14 |
+| R-05 Plotter process settings | Done | 100 | T-08, T-14 |
+| R-06 Generate G-code with mandatory safety checks | Done | 100 | T-09, T-10, T-14 |
+| R-07 Edit G-code with a toolpath preview | Done | 100 | T-10, T-14 |
+| R-08 Send over USB serial or network | Done | 100 | T-11, T-12, T-13, T-14 |
+| R-09 Save G-code for an SD card | Done | 100 | T-11, T-13, T-14 |
 | R-10 Load an image and convert it to vector | Not started | 0 | - |
 | R-11 Laser and CNC G-code generation | Not started | 0 | - |
 | R-12 Calibration test patterns per machine | Not started | 0 | - |
@@ -109,7 +109,7 @@ Overall: **85%**
 | T-11 | Machine link transports: serial port list/open, TCP, file write | M1 | main (security-auditor) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/25 |
 | T-12 | GRBL streamer: character counting, hold/resume/reset, status, alarms; fake GRBL | M1 | main (test-writer) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/27 |
 | T-13 | Send panel: connect, progress, hold/stop, alarms, Linux dialout hint, Save for SD | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/29 |
-| T-14 | Core-journey e2e: open SVG to send to mocked GRBL, with axe and screenshots | M1 | main (test-writer) | Not started | 0 | 0/4 | - | - |
+| T-14 | Core-journey e2e: open SVG to send to mocked GRBL, with axe and screenshots | M1 | main (test-writer) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/32 |
 | T-15 | Brand palette, typography and logo | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-16 | Dark mode | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-17 | Icons, motion and micro-interactions | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
@@ -284,10 +284,11 @@ Overall: **85%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-14.1 Mocked link that replays fake GRBL responses | Not started | 0 | - |
-| T-14.2 Journey steps open to send | Not started | 0 | - |
-| T-14.3 axe and screenshots for every state | Not started | 0 | - |
-| T-14.4 Definition of done verified - evidence: | Not started | 0 | - |
+| T-14.0 Wire S-02..S-04 into Workspace as side-panel tabs (scope added, owner-approved) | Done | 100 | - |
+| T-14.1 Mocked link that replays fake GRBL responses | Done | 100 | - |
+| T-14.2 Journey steps open to send | Done | 100 | - |
+| T-14.3 axe and screenshots for every state | Done | 100 | - |
+| T-14.4 Definition of done verified - evidence: all acceptance criteria met and covered by tests/e2e/core-journey.spec.ts (full journey open→view→edit→profile→generate→edit→send, plus a dedicated guard-state test and a tab-state-preservation regression test); code-reviewer APPROVED (3 rounds: 1 blocking docs/test gap, 1 blocking visual-hiding bug found by ux-reviewer and independently confirmed, final round clean); ux-reviewer APPROVED (2 rounds: 1 blocking tab-unmount-loses-live-job bug, 1 blocking inert-vs-hidden visual stacking bug, both fixed and re-verified); lint/format/typecheck/unit (147)/full e2e (64, run 3x clean)/rustfmt/clippy/cargo test (38)/build/plan --check all green | Done | 100 | - |
 
 </details>
 
@@ -355,6 +356,7 @@ Overall: **85%**
 | 2026-12-13 | T-10 started; D-09 recorded (pure G-code parser + checker in core); ARCHITECTURE.md C-06 updated |
 | 2026-12-13 | T-11 started; D-11 recorded (held transports in managed state, validated save_gcode; save dialog deferred to T-13) |
 | 2026-12-20 | T-13 started; D-12 recorded (tauri-plugin-dialog for native Save-for-SD, dialog:allow-save capability only) |
+| 2026-12-21 | T-14 scope added: T-14.0, wiring S-02..S-04 into Workspace's side-panel tabs (owner-approved; they had been built standalone in T-08/T-10/T-13 but never composed per SCREENS.md) |
 
 ## Open questions
 
