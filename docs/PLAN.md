@@ -71,25 +71,25 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **85%**
+Overall: **84%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 94 | 13/14 |
+| M1 MVP | In progress | 93 | 13/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
-| R-01 Open one SVG or DXF into the Workspace | Not started | 85 | T-03, T-04, T-05, T-06, T-14 |
-| R-02 View mode: pan and zoom, plus a 2D dimension toggle | Not started | 63 | T-06, T-14 |
-| R-03 Edit mode on the same object's geometry and bounds | Not started | 63 | T-07, T-14 |
-| R-04 Machine profiles (type, work area, max feed, connection) | Not started | 60 | T-08, T-14 |
-| R-05 Plotter process settings | Not started | 60 | T-08, T-14 |
-| R-06 Generate G-code with mandatory safety checks | Not started | 73 | T-09, T-10, T-14 |
-| R-07 Edit G-code with a toolpath preview | Not started | 60 | T-10, T-14 |
-| R-08 Send over USB serial or network | Not started | 80 | T-11, T-12, T-13, T-14 |
-| R-09 Save G-code for an SD card | Not started | 73 | T-11, T-13, T-14 |
+| R-01 Open one SVG or DXF into the Workspace | In progress | 82 | T-03, T-04, T-05, T-06, T-14 |
+| R-02 View mode: pan and zoom, plus a 2D dimension toggle | In progress | 58 | T-06, T-14 |
+| R-03 Edit mode on the same object's geometry and bounds | In progress | 58 | T-07, T-14 |
+| R-04 Machine profiles (type, work area, max feed, connection) | In progress | 54 | T-08, T-14 |
+| R-05 Plotter process settings | In progress | 54 | T-08, T-14 |
+| R-06 Generate G-code with mandatory safety checks | In progress | 68 | T-09, T-10, T-14 |
+| R-07 Edit G-code with a toolpath preview | In progress | 54 | T-10, T-14 |
+| R-08 Send over USB serial or network | In progress | 76 | T-11, T-12, T-13, T-14 |
+| R-09 Save G-code for an SD card | In progress | 68 | T-11, T-13, T-14 |
 | R-10 Load an image and convert it to vector | Not started | 0 | - |
 | R-11 Laser and CNC G-code generation | Not started | 0 | - |
 | R-12 Calibration test patterns per machine | Not started | 0 | - |
@@ -109,7 +109,7 @@ Overall: **85%**
 | T-11 | Machine link transports: serial port list/open, TCP, file write | M1 | main (security-auditor) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/25 |
 | T-12 | GRBL streamer: character counting, hold/resume/reset, status, alarms; fake GRBL | M1 | main (test-writer) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/27 |
 | T-13 | Send panel: connect, progress, hold/stop, alarms, Linux dialout hint, Save for SD | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/29 |
-| T-14 | Core-journey e2e: open SVG to send to mocked GRBL, with axe and screenshots | M1 | main (test-writer) | Not started | 0 | 0/4 | - | - |
+| T-14 | Core-journey e2e: open SVG to send to mocked GRBL, with axe and screenshots | M1 | main (test-writer) | In progress | 0 | 0/5 | - | - |
 | T-15 | Brand palette, typography and logo | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-16 | Dark mode | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-17 | Icons, motion and micro-interactions | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
@@ -284,6 +284,7 @@ Overall: **85%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
+| T-14.0 Wire S-02..S-04 into Workspace as side-panel tabs (scope added, owner-approved) | Not started | 0 | - |
 | T-14.1 Mocked link that replays fake GRBL responses | Not started | 0 | - |
 | T-14.2 Journey steps open to send | Not started | 0 | - |
 | T-14.3 axe and screenshots for every state | Not started | 0 | - |
