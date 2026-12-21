@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PageShell, Tabs } from "@altmachine/ui";
+import { Button, EmptyState, PageShell, Tabs } from "@altmachine/ui";
 import type { Document } from "@altmachine/core";
 import { Workspace } from "./workspace/Workspace";
 import { DiagnosticsPanel } from "./diagnostics/DiagnosticsPanel";
@@ -26,7 +26,7 @@ export default function App() {
       title="AltMachine"
       sidebar={
         <Tabs
-          aria-label="Panels"
+          aria-label="Side panel tabs"
           selectedKey={sidePanelTab}
           onSelectionChange={(key) => setSidePanelTab(String(key))}
           items={[
@@ -38,6 +38,9 @@ export default function App() {
             {
               id: "gcode",
               label: "G-code",
+              // Force-mounted: generated/edited G-code is local state inside GcodePanel, not
+              // lifted here, so switching away to another tab and back must not lose it.
+              forceMount: true,
               content:
                 machineProfile && processProfile ? (
                   <GcodePanel
@@ -50,16 +53,36 @@ export default function App() {
                     }}
                   />
                 ) : (
-                  <p>Pick a machine and process profile in the Profiles tab first.</p>
+                  <EmptyState
+                    title="No profile picked yet"
+                    body="G-code generation needs a machine and a process profile."
+                    action={
+                      <Button variant="primary" onPress={() => setSidePanelTab("profiles")}>
+                        Go to Profiles
+                      </Button>
+                    }
+                  />
                 ),
             },
             {
               id: "send",
               label: "Send",
+              // Force-mounted: a live connection or streaming job lives in useSendJob's state,
+              // which must survive switching to another tab and back (SCREENS.md S-04's hold/
+              // stop are "always one click away while streaming").
+              forceMount: true,
               content: machineProfile ? (
                 <SendPanel machineProfile={machineProfile} gcode={gcode} />
               ) : (
-                <p>Pick a machine profile in the Profiles tab first.</p>
+                <EmptyState
+                  title="No machine profile picked yet"
+                  body="Connecting and sending needs a machine profile."
+                  action={
+                    <Button variant="primary" onPress={() => setSidePanelTab("profiles")}>
+                      Go to Profiles
+                    </Button>
+                  }
+                />
               ),
             },
             {

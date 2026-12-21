@@ -356,6 +356,7 @@ Overall: **88%**
 | 2026-12-13 | T-10 started; D-09 recorded (pure G-code parser + checker in core); ARCHITECTURE.md C-06 updated |
 | 2026-12-13 | T-11 started; D-11 recorded (held transports in managed state, validated save_gcode; save dialog deferred to T-13) |
 | 2026-12-20 | T-13 started; D-12 recorded (tauri-plugin-dialog for native Save-for-SD, dialog:allow-save capability only) |
+| 2026-12-21 | T-14 scope added: T-14.0, wiring S-02..S-04 into Workspace's side-panel tabs (owner-approved; they had been built standalone in T-08/T-10/T-13 but never composed per SCREENS.md) |
 
 ## Open questions
 

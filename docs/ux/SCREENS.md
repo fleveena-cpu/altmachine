@@ -19,6 +19,11 @@ States:
 - Unsaved changes: leaving or opening another file asks to keep or discard edits.
   Tasks: T-01 (empty), T-06 (open, loading, view, error), T-07 (edit, unsaved changes).
 
+The S-02..S-05 tabs are freely navigable at any point once a drawing is open (T-14); G-code and Send each
+require a machine profile (and G-code also a process profile) first, and show a "no profile picked yet" state
+with a link back to Profiles until one is chosen. Switching tabs never discards work in progress: a running
+job or unsent G-code edits survive switching away and back (T-14).
+
 ## S-02 Profiles panel
 
 Purpose: machine and process profiles.
@@ -28,16 +33,16 @@ Tasks: T-08.
 ## S-03 G-code panel
 
 Purpose: generate, edit and preview G-code.
-States: not generated, generating, generated, edited (re-check pending), warnings, blocking error.
-Tasks: T-10.
+States: no profile picked yet (T-14), not generated, generating, generated, edited (re-check pending), warnings, blocking error.
+Tasks: T-10, T-14.
 
 ## S-04 Send panel
 
 Purpose: connect to the machine and stream, or save for SD.
-States: no ports found (driver hint; on Linux the `dialout` hint), disconnected, connecting, connected idle,
-streaming with %, on hold, alarm, done, connection lost mid-job (line reached shown).
+States: no profile picked yet (T-14), no ports found (driver hint; on Linux the `dialout` hint), disconnected, connecting,
+connected idle, streaming with %, on hold, alarm, done, connection lost mid-job (line reached shown).
 Stop and feed hold have keyboard shortcuts and are always one click away while streaming.
-Tasks: T-13.
+Tasks: T-13, T-14.
 
 ## S-05 Diagnostics
 

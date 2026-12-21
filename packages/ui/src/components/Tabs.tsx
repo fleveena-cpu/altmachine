@@ -12,6 +12,11 @@ export interface TabItem {
   id: string;
   label: string;
   content: ReactNode;
+  /** Keep this panel mounted even while another tab is selected, so state inside it (an open
+   * connection, a streaming job, unsaved text) survives switching away and back. Hidden from
+   * view and the accessibility tree via the `hidden` attribute react-aria-components applies to
+   * non-selected panels. */
+  forceMount?: boolean;
 }
 
 export interface TabsProps extends Omit<AriaTabsProps, "children"> {
@@ -31,7 +36,12 @@ export function Tabs({ items, ...props }: TabsProps) {
         ))}
       </TabList>
       {items.map((item) => (
-        <TabPanel key={item.id} id={item.id} className="am-tabs__panel">
+        <TabPanel
+          key={item.id}
+          id={item.id}
+          className="am-tabs__panel"
+          shouldForceMount={item.forceMount}
+        >
           {item.content}
         </TabPanel>
       ))}

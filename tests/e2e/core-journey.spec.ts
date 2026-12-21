@@ -20,12 +20,14 @@ async function checkAndShoot(
   testInfo: import("@playwright/test").TestInfo,
   name: string,
 ) {
-  const results = await analyzeA11y(page);
-  expect(results.violations).toEqual([]);
+  // Screenshot first: axe's DOM traversal takes long enough that a fast-moving mock state (e.g.
+  // the streaming job) can finish between the two, so capture the pixels before analyzing.
   await page.screenshot({
     path: testInfo.outputPath(`journey-${name}-${testInfo.project.name}.png`),
     fullPage: true,
   });
+  const results = await analyzeA11y(page);
+  expect(results.violations).toEqual([]);
 }
 
 test("core journey: empty workspace offers opening a drawing", async ({ page }) => {
@@ -69,6 +71,16 @@ test("core journey: open, view, edit, profile, generate, edit gcode, send", asyn
   await page.getByRole("button", { name: "Keep" }).click();
   await expect(page.getByText(/88\.0 × 44\.0 mm/)).toBeVisible();
 
+  // S-03/S-04 before any profile exists: the G-code and Send tabs must guard, not crash
+  // (GcodePanel/SendPanel require a non-null machine/process profile).
+  await page.getByRole("tab", { name: "G-code", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "No profile picked yet" })).toBeVisible();
+  await checkAndShoot(page, testInfo, "gcode-no-profile");
+
+  await page.getByRole("tab", { name: "Send", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "No machine profile picked yet" })).toBeVisible();
+  await checkAndShoot(page, testInfo, "send-no-profile");
+
   // S-02 Profiles: the guided first-profile flow, then a machine and a process profile.
   await page.getByRole("tab", { name: "Profiles" }).click();
   await expect(page.getByRole("heading", { name: "Create Your First Profile" })).toBeVisible();
@@ -111,6 +123,13 @@ test("core journey: open, view, edit, profile, generate, edit gcode, send", asyn
   await expect(page.getByText("Streaming")).toBeVisible();
   await checkAndShoot(page, testInfo, "send-streaming");
 
+  // Hold pins the in-progress state so this second screenshot reliably captures "on hold"
+  // rather than racing the mock job to completion.
+  await page.getByRole("button", { name: "Hold" }).click();
+  await expect(page.getByText("On hold")).toBeVisible();
+  await checkAndShoot(page, testInfo, "send-held");
+
+  await page.getByRole("button", { name: "Resume" }).click();
   await expect(page.getByText("Done")).toBeVisible({ timeout: 5000 });
   await expect(page.getByText(/lines sent/)).toBeVisible();
   await checkAndShoot(page, testInfo, "send-done");
