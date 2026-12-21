@@ -29,16 +29,16 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "eslint": "^10.17.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
-    "lefthook": "^2.3.2",
-    "prettier": "^3.10.2",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.75.0",
+    "lefthook": "^2.3.3",
+    "prettier": "^3.10.3",
+    "typescript": "~7.1.2",
+    "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2",
-    "@types/node": "^22.0.0"
+    "@types/node": "^26.6.12"
   }
 }
