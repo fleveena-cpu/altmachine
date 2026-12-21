@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Copy, Pencil, Trash2 } from "lucide-react";
 import { AmDialog, Button, IconButton } from "@altmachine/ui";
 import type { MachineProfile, PlotterProcessProfile } from "@altmachine/core";
-import { useProfiles } from "./useProfiles";
+import type { UseProfilesActions, UseProfilesState } from "./useProfiles";
 import { MachineProfileForm } from "./MachineProfileForm";
 import { PlotterProfileForm } from "./PlotterProfileForm";
 import styles from "./ProfilesPanel.module.css";
@@ -11,8 +11,13 @@ type ViewMode = "list" | "edit-machine" | "edit-plotter";
 
 type PendingDelete = { kind: "machine" | "plotter"; id: string };
 
-export function ProfilesPanel() {
-  const [state, actions] = useProfiles();
+export interface ProfilesPanelProps {
+  state: UseProfilesState;
+  actions: UseProfilesActions;
+}
+
+/** S-02 Profiles panel (C-05): machine and process profiles, with selection for S-03/S-04. */
+export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [editingMachineProfile, setEditingMachineProfile] = useState<MachineProfile | null>(null);
   const [editingPlotterProfile, setEditingPlotterProfile] = useState<PlotterProcessProfile | null>(
@@ -249,9 +254,23 @@ export function ProfilesPanel() {
               <p className={styles.empty}>No plotter profiles yet. Create one to get started.</p>
             ) : (
               state.plotterProfiles.map((profile) => (
-                <div key={profile.id} className={styles.plotterItem}>
+                <div
+                  key={profile.id}
+                  className={`${styles.plotterItem} ${
+                    state.selectedPlotterId === profile.id ? styles.selected : ""
+                  }`}
+                >
                   <div className={styles.profileHeader}>
-                    <h3>{profile.name}</h3>
+                    <h3>
+                      <button
+                        type="button"
+                        className={styles.selectName}
+                        aria-pressed={state.selectedPlotterId === profile.id}
+                        onClick={() => actions.selectPlotter(profile.id)}
+                      >
+                        {profile.name}
+                      </button>
+                    </h3>
                     <span className={styles.penControl}>{profile.penControl}</span>
                   </div>
                   <p className={styles.details}>

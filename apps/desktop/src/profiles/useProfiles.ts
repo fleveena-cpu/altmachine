@@ -10,6 +10,7 @@ export interface UseProfilesState {
   machineProfiles: MachineProfile[];
   plotterProfiles: PlotterProcessProfile[];
   selectedMachineId: string | null;
+  selectedPlotterId: string | null;
   loading: boolean;
   error: string | null;
 }
@@ -21,6 +22,7 @@ export interface UseProfilesActions {
   deleteMachineProfile: (profileId: string) => Promise<void>;
   deletePlotterProfile: (profileId: string) => Promise<void>;
   selectMachine: (machineId: string | null) => void;
+  selectPlotter: (plotterId: string | null) => void;
   validateMachineProfile: (profile: MachineProfile) => Promise<ProfileValidationError[]>;
   validatePlotterProfile: (profile: PlotterProcessProfile) => Promise<ProfileValidationError[]>;
 }
@@ -29,6 +31,7 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
   const [machineProfiles, setMachineProfiles] = useState<MachineProfile[]>([]);
   const [plotterProfiles, setPlotterProfiles] = useState<PlotterProcessProfile[]>([]);
   const [selectedMachineId, setSelectedMachineId] = useState<string | null>(null);
+  const [selectedPlotterId, setSelectedPlotterId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,6 +58,11 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
         machineId,
       });
       setPlotterProfiles(plotters);
+      // Keep the selection valid for this machine: auto-pick the first process profile, and
+      // clear it if the one selected no longer exists (deleted, or the machine changed).
+      setSelectedPlotterId((prev) =>
+        prev && plotters.some((p) => p.id === prev) ? prev : (plotters[0]?.id ?? null),
+      );
     } catch (e) {
       console.error("Failed to load plotter profiles:", e);
     }
@@ -176,6 +184,7 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
       machineProfiles,
       plotterProfiles,
       selectedMachineId,
+      selectedPlotterId,
       loading,
       error,
     },
@@ -186,6 +195,7 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
       deleteMachineProfile,
       deletePlotterProfile,
       selectMachine: setSelectedMachineId,
+      selectPlotter: setSelectedPlotterId,
       validateMachineProfile,
       validatePlotterProfile,
     },
