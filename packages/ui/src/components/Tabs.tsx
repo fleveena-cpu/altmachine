@@ -13,9 +13,9 @@ export interface TabItem {
   label: string;
   content: ReactNode;
   /** Keep this panel mounted even while another tab is selected, so state inside it (an open
-   * connection, a streaming job, unsaved text) survives switching away and back. Hidden from
-   * view and the accessibility tree via the `hidden` attribute react-aria-components applies to
-   * non-selected panels. */
+   * connection, a streaming job, unsaved text) survives switching away and back.
+   * react-aria-components marks it `inert` (unfocusable, out of the accessibility tree) rather
+   * than `hidden`; components.css's `[data-inert]` rule does the actual visual hiding. */
   forceMount?: boolean;
 }
 

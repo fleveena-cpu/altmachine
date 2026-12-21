@@ -121,10 +121,10 @@ test("core journey: open, view, edit, profile, generate, edit gcode, send", asyn
 
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Streaming")).toBeVisible();
-  await checkAndShoot(page, testInfo, "send-streaming");
-
-  // Hold pins the in-progress state so this second screenshot reliably captures "on hold"
-  // rather than racing the mock job to completion.
+  // Hold immediately, before any screenshot/axe call: this mock job is short (one rectangle),
+  // and under full-suite CPU load the screenshot+axe pair between "Streaming" and clicking Hold
+  // took long enough for the job to finish first, so the click landed on a "Done" page with no
+  // Hold button — a real flake, not a one-off. Holding first pins the state deterministically.
   await page.getByRole("button", { name: "Hold" }).click();
   await expect(page.getByText("On hold")).toBeVisible();
   await checkAndShoot(page, testInfo, "send-held");
@@ -133,4 +133,45 @@ test("core journey: open, view, edit, profile, generate, edit gcode, send", asyn
   await expect(page.getByText("Done")).toBeVisible({ timeout: 5000 });
   await expect(page.getByText(/lines sent/)).toBeVisible();
   await checkAndShoot(page, testInfo, "send-done");
+});
+
+// Regression test for a real bug a code review found: Tabs.tsx's TabPanel lazily unmounts
+// inactive tabs by default, so switching away from Send during a live job tore down useSendJob's
+// state with no backend cleanup (disconnect/stopJob never called) — the connection and job kept
+// running with no UI left to see or stop them. Fixed with Tabs' forceMount option on the G-code
+// and Send tab items (App.tsx); this test guards against that fix regressing.
+test("send: switching tabs mid-stream does not lose the job", async ({ page }) => {
+  await page.goto("/");
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByRole("button", { name: "Open SVG…", exact: true }).click(),
+  ]);
+  await chooser.setFiles(FIXTURE);
+
+  await page.getByRole("tab", { name: "Profiles" }).click();
+  await page.getByRole("button", { name: "Create First Machine Profile" }).click();
+  await page.getByLabel("Profile Name").fill("Temp");
+  await page.getByRole("button", { name: "Save Profile" }).click();
+  await page.getByRole("button", { name: "+ New Process" }).click();
+  await page.getByLabel("Profile Name").fill("TempPen");
+  await page.getByRole("button", { name: "Save Profile" }).click();
+
+  await page.getByRole("tab", { name: "G-code", exact: true }).click();
+  await page.getByRole("button", { name: "Generate G-code" }).click();
+  await page.getByRole("button", { name: "Send G-code" }).click();
+
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("Connected, idle")).toBeVisible();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Streaming")).toBeVisible();
+
+  // Switch away mid-stream, wait, switch back: the job must still be live, not reset to idle.
+  await page.getByRole("tab", { name: "Diagnostics" }).click();
+  await page.waitForTimeout(300);
+  await page.getByRole("tab", { name: "Send", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Hold" })).toBeVisible();
+  await expect(page.getByText("Streaming")).toBeVisible();
+
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page.getByText(/Stopped at line/)).toBeVisible();
 });

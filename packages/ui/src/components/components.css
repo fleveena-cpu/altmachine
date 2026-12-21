@@ -206,6 +206,13 @@
 .am-tabs__panel {
   padding: var(--am-space-2) 0;
 }
+/* A force-mounted panel (shouldForceMount) stays in the DOM when not selected, marked `inert`
+   by react-aria-components so it's unfocusable and out of the accessibility tree — but `inert`
+   has no visual effect on its own, so it must also be hidden here or it renders stacked under
+   the selected panel. */
+.am-tabs__panel[data-inert] {
+  display: none;
+}
 .am-tabs__panel[data-focus-visible] {
   outline: 3px solid var(--am-color-focus);
   outline-offset: 2px;
