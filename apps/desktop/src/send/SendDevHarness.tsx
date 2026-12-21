@@ -30,12 +30,15 @@ M5`;
 
 /**
  * Scenario sentinels the mock backend (mocks.ts) recognises to script a job's outcome
- * deterministically — a real GRBL device can't be driven this way in a browser test.
- * Selected via `?scenario=alarm|error|connectionLost` for the e2e suite; the default sample
- * G-code above streams to completion normally.
+ * deterministically — a real GRBL device can't be driven this way in a browser test. Selected
+ * via `?scenario=alarm|timeoutAlarm|error|connectionLost` for the e2e suite; the default sample
+ * G-code above streams to completion normally. `alarm` is the terminal, device-originated case
+ * (job already ended, no Resume); `timeoutAlarm` is the no-ok-for-30s case, which the real
+ * backend keeps alive and genuinely resumable (T-12 protocol.rs).
  */
 const SCENARIOS: Record<string, string> = {
   alarm: "G21 G90\nG0 X10 Y10\nSIMULATE_ALARM\nG1 X20 Y20",
+  timeoutAlarm: "G21 G90\nG0 X10 Y10\nSIMULATE_TIMEOUT_ALARM\nG1 X20 Y20",
   error: "G21 G90\nG0 X10 Y10\nSIMULATE_ERROR\nG1 X20 Y20",
   connectionLost: "G21 G90\nG0 X10 Y10\nSIMULATE_CONNECTION_LOST\nG1 X20 Y20",
 };

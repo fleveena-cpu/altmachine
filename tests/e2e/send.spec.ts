@@ -101,7 +101,11 @@ test("send: hold and stop by keyboard shortcut", async ({ page }) => {
   await expect(page.getByText(/Stopped at line/)).toBeVisible();
 });
 
-test("send: alarm state offers resume or stop", async ({ page }, testInfo) => {
+test("send: a device alarm ends the job — no resume, reconnect to retry", async ({
+  page,
+}, testInfo) => {
+  // A device-originated ALARM ends stream() immediately (T-12 protocol.rs), just like error —
+  // the backend job is already gone, so Resume/Stop would fail against it.
   await page.goto("/send?scenario=alarm");
   await page.getByRole("button", { name: "Connect" }).click();
   await page.getByRole("button", { name: "Send", exact: true }).click();
@@ -109,9 +113,26 @@ test("send: alarm state offers resume or stop", async ({ page }, testInfo) => {
   // getByText is case-insensitive, so "Alarm" would also match "ALARM" inside the alert text
   // below (strict-mode violation); the alert assertion alone is sufficient proof of this state.
   await expect(page.getByRole("alert")).toContainText(/Line \d+.*ALARM/);
+  await expect(page.getByRole("alert")).toContainText(/reconnect/);
+  await expect(page.getByRole("button", { name: "Resume" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0);
+  await screenshotAndAxe(page, testInfo, "alarm");
+});
+
+test("send: a timeout alarm holds the job and resume continues it", async ({ page }, testInfo) => {
+  // The no-ok-for-30s timeout only holds (T-12 protocol.rs): the job stays alive and Resume
+  // genuinely continues it, unlike the device-alarm case above.
+  await page.goto("/send?scenario=timeoutAlarm");
+  await page.getByRole("button", { name: "Connect" }).click();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+
+  await expect(page.getByRole("alert")).toContainText(/Line \d+/);
   await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
-  await screenshotAndAxe(page, testInfo, "alarm");
+  await screenshotAndAxe(page, testInfo, "timeout-alarm");
+
+  await page.getByRole("button", { name: "Resume" }).click();
+  await expect(page.getByText("Done")).toBeVisible({ timeout: 5000 });
 });
 
 test("send: error state reports the line and stops the job", async ({ page }, testInfo) => {

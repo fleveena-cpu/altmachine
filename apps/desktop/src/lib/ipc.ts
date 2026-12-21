@@ -113,7 +113,7 @@ export type StreamEvent =
   | { type: "done" }
   | { type: "stopped"; data: { line: number } }
   | { type: "error"; data: { line: number; message: string } }
-  | { type: "alarm"; data: { line: number; message: string } }
+  | { type: "alarm"; data: { line: number; message: string; recoverable: boolean } }
   | { type: "connectionLost"; data: { line: number } };
 
 export interface JobEventPayload {

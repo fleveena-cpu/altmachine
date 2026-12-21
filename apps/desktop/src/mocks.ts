@@ -9,6 +9,7 @@ import type { Health } from "./lib/ipc";
  * recognised only by this mock.
  */
 const SIMULATE_ALARM = "SIMULATE_ALARM";
+const SIMULATE_TIMEOUT_ALARM = "SIMULATE_TIMEOUT_ALARM";
 const SIMULATE_ERROR = "SIMULATE_ERROR";
 const SIMULATE_CONNECTION_LOST = "SIMULATE_CONNECTION_LOST";
 
@@ -51,10 +52,32 @@ export function installMocks(): void {
 
     job.timer = setTimeout(() => {
       if (line === SIMULATE_ALARM) {
+        // A device-originated ALARM ends the job immediately, like error (T-12 protocol.rs):
+        // recoverable is false, so Resume/Stop would fail against a job the backend no longer
+        // has. Matches the realistic "machine stopped itself" case this sentinel represents.
+        job.done = true;
+        void emit("grbl-job-event", {
+          jobId,
+          event: {
+            type: "alarm",
+            data: { line: job.index, message: "ALARM:9 (mock)", recoverable: false },
+          },
+        });
+        return;
+      }
+      if (line === SIMULATE_TIMEOUT_ALARM) {
+        // The no-ok-for-30s timeout only holds the job; it stays alive and is genuinely
+        // resumable, unlike the device-ALARM case above. Advance past the sentinel now, so
+        // resuming continues from the next real line instead of re-triggering this branch.
+        const alarmLine = job.index;
+        job.index += 1;
         job.held = true;
         void emit("grbl-job-event", {
           jobId,
-          event: { type: "alarm", data: { line: job.index, message: "ALARM:9 (mock)" } },
+          event: {
+            type: "alarm",
+            data: { line: alarmLine, message: "No response (mock)", recoverable: true },
+          },
         });
         return;
       }

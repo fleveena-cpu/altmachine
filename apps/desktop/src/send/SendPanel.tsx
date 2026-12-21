@@ -11,21 +11,31 @@ export interface SendPanelProps {
   gcode: string;
 }
 
-const ACTIVE_JOB_KINDS = new Set(["streaming", "held", "alarm"]);
-
 /** S-04 Send panel (C-08): connect, stream with progress, hold/resume/stop, alarms, save for SD. */
 export function SendPanel({ machineProfile, gcode }: SendPanelProps) {
   const job = useSendJob(machineProfile);
   const [toast, setToast] = useState<{ message: string; tone: "ok" | "danger" } | null>(null);
 
+  // A non-recoverable alarm means the backend job has already ended (like error/stopped/done),
+  // so Resume/Stop have nothing left to act on and the shortcuts below must not attach.
+  const jobIsActive =
+    job.job.kind === "streaming" ||
+    job.job.kind === "held" ||
+    (job.job.kind === "alarm" && job.job.recoverable);
+
   // Stop and feed hold are always one click away while streaming, with Escape/Space shortcuts
   // (SCREENS.md S-04). Skip when a text input has focus so typing elsewhere is unaffected.
   useEffect(() => {
-    if (!ACTIVE_JOB_KINDS.has(job.job.kind)) return;
+    if (!jobIsActive) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      // Also skip contenteditable editors (e.g. T-10's CodeMirror G-code editor is a
+      // contenteditable div, not a native form tag) so typing there is never hijacked once
+      // S-01 composes this panel alongside the G-code panel in one shell.
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+        return;
+      }
 
       if (e.key === "Escape") {
         job.stop();
@@ -38,7 +48,7 @@ export function SendPanel({ machineProfile, gcode }: SendPanelProps) {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [job, job.job.kind]);
+  }, [job, jobIsActive]);
 
   const handleSaveForSd = async () => {
     try {
@@ -135,7 +145,7 @@ export function SendPanel({ machineProfile, gcode }: SendPanelProps) {
         </div>
       )}
 
-      {job.job.kind === "alarm" && (
+      {job.job.kind === "alarm" && job.job.recoverable && (
         <div className={styles.status}>
           <StatusBadge tone="danger" label="Alarm" />
           <p role="alert">
@@ -148,6 +158,16 @@ export function SendPanel({ machineProfile, gcode }: SendPanelProps) {
           <Button onPress={job.stop} aria-keyshortcuts="Escape">
             Stop
           </Button>
+        </div>
+      )}
+
+      {job.job.kind === "alarm" && !job.job.recoverable && (
+        <div className={styles.status}>
+          <StatusBadge tone="danger" label="Alarm" />
+          <p role="alert">
+            Line {job.job.line}: {job.job.message}. The machine raised an alarm and stopped the job.
+            Clear the alarm on the machine, then reconnect and send again.
+          </p>
         </div>
       )}
 

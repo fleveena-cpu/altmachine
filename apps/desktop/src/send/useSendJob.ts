@@ -17,15 +17,17 @@ import {
 export type ConnectionPhase = "disconnected" | "noPorts" | "connecting" | "connected";
 
 /**
- * Job lifecycle (S-04). `alarm` keeps the backend job alive (held) — Resume or Stop are both
- * valid next steps. The other terminal states (done/stopped/error/connectionLost) mean the
- * backend job has already ended; only `connect`-level actions make sense from there.
+ * Job lifecycle (S-04). `alarm` has two triggers the backend distinguishes via `recoverable`:
+ * the no-ok-for-30s timeout only holds the job (still alive — Resume/Stop both work), but a
+ * device-originated `ALARM:N` response ends the job immediately, just like `error`. The other
+ * terminal states (done/stopped/error/connectionLost/a non-recoverable alarm) mean the backend
+ * job has already ended; only `connect`-level actions make sense from there.
  */
 export type JobPhase =
   | { kind: "idle" }
   | { kind: "streaming" }
   | { kind: "held" }
-  | { kind: "alarm"; line: number; message: string }
+  | { kind: "alarm"; line: number; message: string; recoverable: boolean }
   | { kind: "done" }
   | { kind: "stopped"; line: number }
   | { kind: "error"; line: number; message: string }
@@ -80,7 +82,12 @@ export function useSendJob(profile: MachineProfile): SendJobState {
     try {
       const found = await listPorts();
       setPorts(found);
-      if (found.length === 0) setConnectionPhase("noPorts");
+      // Move back out of "no ports" once a port reappears, but never clobber a connection
+      // already in progress or established (only "noPorts" itself is safe to leave this way).
+      setConnectionPhase((prev) => {
+        if (found.length === 0) return "noPorts";
+        return prev === "noPorts" ? "disconnected" : prev;
+      });
     } catch {
       // Leave at the current phase; connect() surfaces the real error if attempted.
     }
@@ -164,9 +171,15 @@ export function useSendJob(profile: MachineProfile): SendJobState {
           case "resumed":
             setJob({ kind: "streaming" });
             break;
-          case "alarm":
-            setJob({ kind: "alarm", line: event.data.line, message: event.data.message });
+          case "alarm": {
+            const { line, message, recoverable } = event.data;
+            const phase: JobPhase = { kind: "alarm", line, message, recoverable };
+            // A device-originated alarm ends the backend job immediately, like error/stopped;
+            // only the ack-timeout alarm leaves it alive (and genuinely resumable).
+            if (recoverable) setJob(phase);
+            else finishJob(phase);
             break;
+          }
           case "done":
             finishJob({ kind: "done" });
             break;
