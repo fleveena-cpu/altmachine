@@ -71,13 +71,13 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **89%**
+Overall: **84%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
 | M1 MVP | Done | 100 | 14/14 |
 | M2 Features | Not started | 0 | 0/0 |
-| M3 Polish | Not started | 0 | 0/3 |
+| M3 Polish | In progress | 0 | 0/4 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
@@ -113,6 +113,7 @@ Overall: **89%**
 | T-15 | Brand palette, typography and logo | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-16 | Dark mode | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-17 | Icons, motion and micro-interactions | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
+| T-18 | Canvas-first Workspace redesign: settings gear + Send-to-profile drawers | M3 | main | In progress | 0 | 0/6 | - | - |
 
 <details><summary>T-01 activities</summary>
 
@@ -321,6 +322,19 @@ Overall: **89%**
 | T-17.3 Definition of done verified - evidence: | Not started | 0 | - |
 
 </details>
+
+<details><summary>T-18 activities</summary>
+
+| Activity | Status | % | Steps |
+|---|---|---|---|
+| T-18.0 PageShell sidebar-collapse mechanism (sidebarVisible, CSS-only, contents stay mounted) | Not started | 0 | - |
+| T-18.1 Settings and Send drawer components + App.tsx rewiring | Not started | 0 | - |
+| T-18.2 Workspace floating toolbar clusters + toolbarEnd slot | Not started | 0 | - |
+| T-18.3 e2e updates (smoke, core-journey) + new mount-safety regression and guard tests | Not started | 0 | - |
+| T-18.4 Docs: SCREENS.md, USER_FLOWS.md, ARCHITECTURE.md (D-13) | Not started | 0 | - |
+| T-18.5 Definition of done verified - evidence: | Not started | 0 | - |
+
+</details>
 <!-- plan:summary:end -->
 
 ## Backlog
@@ -346,6 +360,7 @@ Overall: **89%**
 | D-10 | 2026-12-13 | CSP keeps style-src 'unsafe-inline' (scaffold default) because CodeMirror 6 injects runtime styles via style-mod; script-src stays strict ('self', no inline). Recorded per security-auditor so it is not mistaken for drift | Owner (chat approval) / security-auditor |
 | D-11 | 2026-12-13 | T-11 machine link: open transports held in Tauri managed state keyed by connection id (needed by T-13's streamer); save_gcode is a validated Rust command (path + .gcode/.nc extension, std::fs write); native save dialog deferred to T-13 (S-04). No new dependency or Tauri capability in T-11 | Owner (chat approval) |
 | D-12 | 2026-12-20 | T-13 Send panel: add tauri-plugin-dialog (Rust) + @tauri-apps/plugin-dialog (JS) for the native "Save for SD" file picker, granting only the dialog:allow-save capability. Chosen over a typed destination path so the operator can browse to the SD/USB device rather than know its path | Owner (chat approval) |
+| D-13 | 2026-12-21 | T-18 replaces the always-visible Tabs side panel (T-14) with two on-demand, mutually-exclusive drawers (Settings: Profiles+Diagnostics; Send: G-code+Send) reached from a floating toolbar cluster, canvas full-width by default. PageShell gains sidebarVisible (CSS-only collapse, inert for a11y; sidebar contents stay mounted). The Send drawer's subtree, once opened, is mounted for the rest of the session and only ever hidden-toggled, never unmounted, to preserve T-14's fix for a live job being orphaned | Owner (chat approval) |
 
 ## Change log
 
@@ -357,6 +372,7 @@ Overall: **89%**
 | 2026-12-13 | T-11 started; D-11 recorded (held transports in managed state, validated save_gcode; save dialog deferred to T-13) |
 | 2026-12-20 | T-13 started; D-12 recorded (tauri-plugin-dialog for native Save-for-SD, dialog:allow-save capability only) |
 | 2026-12-21 | T-14 scope added: T-14.0, wiring S-02..S-04 into Workspace's side-panel tabs (owner-approved; they had been built standalone in T-08/T-10/T-13 but never composed per SCREENS.md) |
+| 2026-12-21 | T-18 added under M3 (owner request, direct conversation, not /next): replaces T-14's always-visible Tabs side panel with a canvas-first layout and two on-demand drawers; D-13 recorded |
 
 ## Open questions
 
