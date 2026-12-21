@@ -43,6 +43,7 @@ pub fn run() {
     tracing::info!(run_id = %run_id, version = env!("CARGO_PKG_VERSION"), "starting");
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(AppState { run_id })
         .manage(link::ConnectionManager::default())
         .manage(link::grbl::JobManager::default())
