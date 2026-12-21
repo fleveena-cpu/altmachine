@@ -30,6 +30,15 @@ async function renderRoot(): Promise<React.ReactElement> {
       </PageShell>
     );
   }
+  if (import.meta.env.DEV && window.location.pathname === "/send") {
+    const { PageShell } = await import("@altmachine/ui");
+    const { SendDevHarness } = await import("./send/SendDevHarness");
+    return (
+      <PageShell title="AltMachine — Send" statusBar={<span>Send</span>}>
+        <SendDevHarness />
+      </PageShell>
+    );
+  }
   return <App />;
 }
 

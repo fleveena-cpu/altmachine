@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Capability for the main window. Add permissions only with a decision entry.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "dialog:allow-save"]
 }

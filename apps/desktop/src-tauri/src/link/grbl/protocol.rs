@@ -62,10 +62,15 @@ pub enum StreamEvent {
         line: usize,
         message: String,
     },
-    /// GRBL raised an alarm (`ALARM:N`), including the no-response-for-30s case; streaming holds.
+    /// GRBL raised an alarm. `recoverable` distinguishes two different triggers: a device
+    /// `ALARM:N` response ends `stream()` immediately (like `Error`) — the job is already gone,
+    /// so Resume/Stop would fail against a job the registry no longer has. The no-ok-for-30s
+    /// timeout, by contrast, only holds (`held = true`) and keeps the job alive, so it alone is
+    /// genuinely resumable.
     Alarm {
         line: usize,
         message: String,
+        recoverable: bool,
     },
     /// The transport itself failed (e.g. a lost connection); this is the line reached so far.
     ConnectionLost {
@@ -231,6 +236,7 @@ pub fn stream(
                     on_event(StreamEvent::Alarm {
                         line,
                         message: resp,
+                        recoverable: false,
                     });
                     return Ok(());
                 }
@@ -247,6 +253,7 @@ pub fn stream(
             on_event(StreamEvent::Alarm {
                 line: front.line,
                 message: format!("No response for {:?}", config.ack_timeout),
+                recoverable: true,
             });
         }
     }
@@ -378,9 +385,15 @@ mod tests {
         .unwrap();
 
         match events.last() {
-            Some(StreamEvent::Alarm { line, message }) => {
+            Some(StreamEvent::Alarm {
+                line,
+                message,
+                recoverable,
+            }) => {
                 assert_eq!(*line, 1);
                 assert!(message.contains("ALARM:9"));
+                // A device-originated ALARM ends the job; Resume/Stop would fail against it.
+                assert!(!recoverable);
             }
             other => panic!("expected an Alarm event, got {other:?}"),
         }
@@ -496,11 +509,15 @@ mod tests {
         )
         .unwrap();
 
-        assert!(
-            events
-                .iter()
-                .any(|e| matches!(e, StreamEvent::Alarm { .. }))
-        );
+        // Unlike a device ALARM, the ack-timeout alarm keeps the job alive (recoverable), which
+        // is exactly why a Stop is needed afterwards to end this test's job at all.
+        assert!(events.iter().any(|e| matches!(
+            e,
+            StreamEvent::Alarm {
+                recoverable: true,
+                ..
+            }
+        )));
         assert!(matches!(events.last(), Some(StreamEvent::Stopped { .. })));
     }
 

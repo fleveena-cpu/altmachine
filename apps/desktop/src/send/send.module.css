@@ -1,0 +1,35 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--am-spacing-sm);
+  padding: var(--am-spacing-sm);
+  height: 100%;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--am-spacing-sm);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--am-spacing-sm);
+}
+
+.hint {
+  color: var(--am-color-text-muted);
+  font-size: var(--am-font-size-sm);
+}
+
+.error {
+  color: var(--am-color-danger);
+}
+
+.shortcutHint {
+  font-size: var(--am-font-size-sm);
+  color: var(--am-color-text-muted);
+}
