@@ -18,7 +18,7 @@
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "codemirror": "^6.0.2",
-    "lucide-react": "^0.550.0",
+    "lucide-react": "^1.94.0",
     "paper": "^0.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
