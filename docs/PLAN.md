@@ -71,11 +71,11 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **84%**
+Overall: **85%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 93 | 12/14 |
+| M1 MVP | In progress | 94 | 13/14 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | Not started | 0 | 0/3 |
 
@@ -88,8 +88,8 @@ Overall: **84%**
 | R-05 Plotter process settings | Not started | 60 | T-08, T-14 |
 | R-06 Generate G-code with mandatory safety checks | Not started | 73 | T-09, T-10, T-14 |
 | R-07 Edit G-code with a toolpath preview | Not started | 60 | T-10, T-14 |
-| R-08 Send over USB serial or network | Not started | 75 | T-11, T-12, T-13, T-14 |
-| R-09 Save G-code for an SD card | Not started | 66 | T-11, T-13, T-14 |
+| R-08 Send over USB serial or network | Not started | 80 | T-11, T-12, T-13, T-14 |
+| R-09 Save G-code for an SD card | Not started | 73 | T-11, T-13, T-14 |
 | R-10 Load an image and convert it to vector | Not started | 0 | - |
 | R-11 Laser and CNC G-code generation | Not started | 0 | - |
 | R-12 Calibration test patterns per machine | Not started | 0 | - |
@@ -108,7 +108,7 @@ Overall: **84%**
 | T-10 | G-code panel: CodeMirror editor, toolpath preview, re-check | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/15 |
 | T-11 | Machine link transports: serial port list/open, TCP, file write | M1 | main (security-auditor) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/25 |
 | T-12 | GRBL streamer: character counting, hold/resume/reset, status, alarms; fake GRBL | M1 | main (test-writer) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/27 |
-| T-13 | Send panel: connect, progress, hold/stop, alarms, Linux dialout hint, Save for SD | M1 | main | In progress | 83 | 5/6 | - | - |
+| T-13 | Send panel: connect, progress, hold/stop, alarms, Linux dialout hint, Save for SD | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/29 |
 | T-14 | Core-journey e2e: open SVG to send to mocked GRBL, with axe and screenshots | M1 | main (test-writer) | Not started | 0 | 0/4 | - | - |
 | T-15 | Brand palette, typography and logo | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-16 | Dark mode | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
@@ -276,7 +276,7 @@ Overall: **84%**
 | T-13.3 Alarm and connection-lost states with hints | Done | 100 | - |
 | T-13.4 All states from SCREENS.md implemented | Done | 100 | - |
 | T-13.5 axe check passes in e2e (both sizes, screenshots saved) | Done | 100 | - |
-| T-13.6 Definition of done verified - evidence: | In progress | 0 | - |
+| T-13.6 Definition of done verified - evidence: merged to main in PR #29; code-reviewer APPROVED (2 rounds: 1 blocking recoverable-alarm fix, independently re-verified); ux-reviewer no blocking findings (1 should-fix applied); security-auditor APPROVED (new dependency + new capability, both minimal/correct); lint/format/typecheck/unit (147)/full e2e (60)/rustfmt/clippy/cargo test (38)/plan all green in CI on Windows and Linux | Done | 100 | - |
 
 </details>
 
