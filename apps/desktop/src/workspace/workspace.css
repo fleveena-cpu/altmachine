@@ -16,6 +16,10 @@
   justify-content: center;
   background-color: var(--am-color-bg);
   overflow: hidden;
+  /* Clears the floating toolbar clusters (36px icon buttons + their own padding, offset from the
+     top by --am-space-3), so in-flow content here — Edit mode's own toolbar, the empty/loading/
+     error states — never renders underneath them. */
+  padding-top: 72px;
 }
 
 .workspace__toolbar,

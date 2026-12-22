@@ -4,7 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 // Core journey (R-01..R-09): open SVG -> view -> edit -> profile -> generate -> edit G-code -> send.
-// T-14 completes it against the mocked GRBL link, exercising every M1 screen (S-01..S-05) in order.
+// T-18 moves navigation to a canvas-first layout: Profiles/Diagnostics live behind the gear icon
+// (Settings drawer); G-code/Send live behind "Send to {profile}" (Send drawer, two steps).
 
 const here = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = resolve(here, "..", "..", "fixtures", "svg", "mm-units.svg");
@@ -30,6 +31,23 @@ async function checkAndShoot(
   expect(results.violations).toEqual([]);
 }
 
+async function openFile(page: Page) {
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByRole("button", { name: "Open SVG…" }).click(),
+  ]);
+  await chooser.setFiles(FIXTURE);
+}
+
+async function createProfile(page: Page, machineName: string, processName: string) {
+  await page.getByRole("button", { name: "Create First Machine Profile" }).click();
+  await page.getByLabel("Profile Name").fill(machineName);
+  await page.getByRole("button", { name: "Save Profile" }).click();
+  await page.getByRole("button", { name: "+ New Process" }).click();
+  await page.getByLabel("Profile Name").fill(processName);
+  await page.getByRole("button", { name: "Save Profile" }).click();
+}
+
 test("core journey: empty workspace offers opening a drawing", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Open a drawing to start" })).toBeVisible();
@@ -51,11 +69,7 @@ test("core journey: open, view, edit, profile, generate, edit gcode, send", asyn
 }, testInfo) => {
   // S-01 Open + View: load a real SVG and confirm its mm bounds.
   await page.goto("/");
-  const [chooser] = await Promise.all([
-    page.waitForEvent("filechooser"),
-    page.getByRole("button", { name: "Open SVG…", exact: true }).click(),
-  ]);
-  await chooser.setFiles(FIXTURE);
+  await openFile(page);
   await expect(page.getByText(/80\.0 × 40\.0 mm/)).toBeVisible();
   await checkAndShoot(page, testInfo, "view");
 
@@ -71,37 +85,27 @@ test("core journey: open, view, edit, profile, generate, edit gcode, send", asyn
   await page.getByRole("button", { name: "Keep" }).click();
   await expect(page.getByText(/88\.0 × 44\.0 mm/)).toBeVisible();
 
-  // S-03/S-04 before any profile exists: the G-code and Send tabs must guard, not crash
+  // No profile yet: the toolbar's action button opens Settings, never the Send drawer directly
   // (GcodePanel/SendPanel require a non-null machine/process profile).
-  await page.getByRole("tab", { name: "G-code", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "No profile picked yet" })).toBeVisible();
-  await checkAndShoot(page, testInfo, "gcode-no-profile");
-
-  await page.getByRole("tab", { name: "Send", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "No machine profile picked yet" })).toBeVisible();
-  await checkAndShoot(page, testInfo, "send-no-profile");
-
-  // S-02 Profiles: the guided first-profile flow, then a machine and a process profile.
-  await page.getByRole("tab", { name: "Profiles" }).click();
+  await expect(page.getByText("No profile yet")).toBeVisible();
+  await page.getByRole("button", { name: "Set up profile" }).click();
   await expect(page.getByRole("heading", { name: "Create Your First Profile" })).toBeVisible();
-  await checkAndShoot(page, testInfo, "profiles-empty");
+  await checkAndShoot(page, testInfo, "settings-profiles-empty");
 
-  await page.getByRole("button", { name: "Create First Machine Profile" }).click();
-  await page.getByLabel("Profile Name").fill("Journey Plotter");
-  await page.getByRole("button", { name: "Save Profile" }).click();
+  // S-02 Profiles (inside the Settings drawer).
+  await createProfile(page, "Journey Plotter", "Journey Pen");
   await expect(page.getByRole("heading", { name: "Journey Plotter" })).toBeVisible();
-
-  await page.getByRole("button", { name: "+ New Process" }).click();
-  await page.getByLabel("Profile Name").fill("Journey Pen");
-  await page.getByRole("button", { name: "Save Profile" }).click();
   await expect(page.getByRole("heading", { name: "Journey Pen" })).toBeVisible();
-  await checkAndShoot(page, testInfo, "profiles-list");
+  await checkAndShoot(page, testInfo, "settings-profiles-list");
 
-  // S-03 G-code: generate from the edited document, then edit the text and re-check.
-  await page.getByRole("tab", { name: "G-code", exact: true }).click();
+  await page.getByRole("button", { name: "Close settings" }).click();
+  await expect(page.getByRole("button", { name: "Send to Journey Plotter" })).toBeVisible();
+
+  // S-03 G-code (step 1 of the Send drawer): generate from the edited document, edit, re-check.
+  await page.getByRole("button", { name: "Send to Journey Plotter" }).click();
   await page.getByRole("button", { name: "Generate G-code" }).click();
   await expect(page.getByText("Checks passed")).toBeVisible();
-  await checkAndShoot(page, testInfo, "gcode-generated");
+  await checkAndShoot(page, testInfo, "send-drawer-gcode-generated");
 
   // Append a harmless dwell after the program's pen-up end move: re-check must run and the
   // edit stays valid (no new travel, no new geometry).
@@ -109,15 +113,16 @@ test("core journey: open, view, edit, profile, generate, edit gcode, send", asyn
   await page.keyboard.press("Control+End");
   await page.keyboard.type("\nG04 P0.500");
   await expect(page.getByText("Checks passed")).toBeVisible();
-  await checkAndShoot(page, testInfo, "gcode-edited");
+  await checkAndShoot(page, testInfo, "send-drawer-gcode-edited");
 
   await page.getByRole("button", { name: "Send G-code" }).click();
 
-  // S-04 Send: connect to the mocked GRBL link and stream the edited G-code to completion.
-  await expect(page.getByRole("tab", { name: "Send", selected: true })).toBeVisible();
+  // S-04 Send (step 2 of the same drawer): connect to the mocked GRBL link and stream to
+  // completion.
+  await expect(page.getByRole("button", { name: "Connect" })).toBeVisible();
   await page.getByRole("button", { name: "Connect" }).click();
   await expect(page.getByText("Connected, idle")).toBeVisible();
-  await checkAndShoot(page, testInfo, "send-connected");
+  await checkAndShoot(page, testInfo, "send-drawer-connected");
 
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Streaming")).toBeVisible();
@@ -127,50 +132,92 @@ test("core journey: open, view, edit, profile, generate, edit gcode, send", asyn
   // Hold button — a real flake, not a one-off. Holding first pins the state deterministically.
   await page.getByRole("button", { name: "Hold" }).click();
   await expect(page.getByText("On hold")).toBeVisible();
-  await checkAndShoot(page, testInfo, "send-held");
+  await checkAndShoot(page, testInfo, "send-drawer-held");
 
   await page.getByRole("button", { name: "Resume" }).click();
   await expect(page.getByText("Done")).toBeVisible({ timeout: 5000 });
   await expect(page.getByText(/lines sent/)).toBeVisible();
-  await checkAndShoot(page, testInfo, "send-done");
+  await checkAndShoot(page, testInfo, "send-drawer-done");
 });
 
-// Regression test for a real bug a code review found: Tabs.tsx's TabPanel lazily unmounts
-// inactive tabs by default, so switching away from Send during a live job tore down useSendJob's
-// state with no backend cleanup (disconnect/stopJob never called) — the connection and job kept
-// running with no UI left to see or stop them. Fixed with Tabs' forceMount option on the G-code
-// and Send tab items (App.tsx); this test guards against that fix regressing.
-test("send: switching tabs mid-stream does not lose the job", async ({ page }) => {
+// Guard-state coverage: the "Send to {profile}" entry point never opens the Send drawer against a
+// null profile fresh (it redirects to Settings instead), so GcodePanel/SendPanel's internal "no
+// profile yet" guard is unreachable that way. It's reachable one way: deleting the *process*
+// profile only, since the toolbar button only gates on the machine profile (see the body below).
+test("send drawer: the button avoids the no-profile guard, except when only the process profile is deleted", async ({
+  page,
+}) => {
   await page.goto("/");
-  const [chooser] = await Promise.all([
-    page.waitForEvent("filechooser"),
-    page.getByRole("button", { name: "Open SVG…", exact: true }).click(),
-  ]);
-  await chooser.setFiles(FIXTURE);
+  await openFile(page);
 
-  await page.getByRole("tab", { name: "Profiles" }).click();
-  await page.getByRole("button", { name: "Create First Machine Profile" }).click();
-  await page.getByLabel("Profile Name").fill("Temp");
-  await page.getByRole("button", { name: "Save Profile" }).click();
-  await page.getByRole("button", { name: "+ New Process" }).click();
-  await page.getByLabel("Profile Name").fill("TempPen");
-  await page.getByRole("button", { name: "Save Profile" }).click();
+  // Fresh app: the toolbar button opens Settings, not a G-code/Send guard screen.
+  await expect(page.getByText("No profile yet")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Set up profile" })).toBeVisible();
+  await page.getByRole("button", { name: "Set up profile" }).click();
+  await expect(page.getByRole("heading", { name: "Create Your First Profile" })).toBeVisible();
 
-  await page.getByRole("tab", { name: "G-code", exact: true }).click();
+  // Create a profile, open Send (mounts GcodePanel/SendPanel), then delete only the *process*
+  // profile via Settings. The toolbar's "Send to {profile}" button only gates on the machine
+  // profile, so it still opens Send — this is the one way the internal guard is genuinely
+  // reachable (deleting the machine profile instead makes the button redirect to Settings, same
+  // as the fresh-app case above, never reaching this guard at all).
+  await createProfile(page, "Guard Plotter", "Guard Pen");
+  await page.getByRole("button", { name: "Close settings" }).click();
+  await page.getByRole("button", { name: "Send to Guard Plotter" }).click();
+  await expect(page.getByRole("button", { name: "Generate G-code" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Delete plotter profile" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText("No plotter profiles yet")).toBeVisible();
+
+  await page.getByRole("button", { name: "Close settings" }).click();
+  await page.getByRole("button", { name: "Send to Guard Plotter" }).click();
+  await expect(page.getByRole("heading", { name: "No profile yet" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Go to Settings" })).toBeVisible();
+});
+
+// Regression test for a real bug two review rounds found: making the Send drawer's subtree
+// unmount (on close, or on switching to the Settings drawer) orphans a live backend connection or
+// streaming job with no UI left to see or stop it. Fixed by mounting the Send drawer once (on
+// first open) for the rest of the session and only ever toggling its `hidden` attribute. This test
+// guards against that fix regressing, covering both ways the subtree could wrongly unmount.
+test("send drawer: closing it or switching to Settings mid-stream does not lose the job", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openFile(page);
+  await page.getByRole("button", { name: "Set up profile" }).click();
+  await createProfile(page, "Mount Plotter", "Mount Pen");
+  await page.getByRole("button", { name: "Close settings" }).click();
+
+  await page.getByRole("button", { name: "Send to Mount Plotter" }).click();
   await page.getByRole("button", { name: "Generate G-code" }).click();
   await page.getByRole("button", { name: "Send G-code" }).click();
-
   await page.getByRole("button", { name: "Connect" }).click();
   await expect(page.getByText("Connected, idle")).toBeVisible();
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Streaming")).toBeVisible();
+  // Hold immediately, before any navigation: this mock job is short, and the close/reopen and
+  // switch-to-Settings steps below take long enough that it would otherwise finish on its own,
+  // making the test assert nothing about mid-stream state preservation.
+  await page.getByRole("button", { name: "Hold" }).click();
+  await expect(page.getByText("On hold")).toBeVisible();
 
-  // Switch away mid-stream, wait, switch back: the job must still be live, not reset to idle.
-  await page.getByRole("tab", { name: "Diagnostics" }).click();
-  await page.waitForTimeout(300);
-  await page.getByRole("tab", { name: "Send", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Hold" })).toBeVisible();
-  await expect(page.getByText("Streaming")).toBeVisible();
+  // Close the drawer outright: the canvas should go full-width again (sidebar collapsed), and
+  // reopening must show the job still held, not reset to idle/disconnected.
+  await page.getByRole("button", { name: "Close send" }).click();
+  await expect(page.getByRole("button", { name: "Send to Mount Plotter" })).toBeVisible();
+  await page.getByRole("button", { name: "Send to Mount Plotter" }).click();
+  await expect(page.getByText("On hold")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
+
+  // Switch to Settings instead of closing: same guarantee must hold.
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Machine Profiles" })).toBeVisible();
+  await page.getByRole("button", { name: "Close settings" }).click();
+  await page.getByRole("button", { name: "Send to Mount Plotter" }).click();
+  await expect(page.getByText("On hold")).toBeVisible();
 
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(page.getByText(/Stopped at line/)).toBeVisible();

@@ -71,13 +71,13 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **87%**
+Overall: **89%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
 | M1 MVP | Done | 100 | 14/14 |
 | M2 Features | Not started | 0 | 0/0 |
-| M3 Polish | In progress | 20 | 0/4 |
+| M3 Polish | In progress | 33 | 0/4 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
@@ -113,7 +113,7 @@ Overall: **87%**
 | T-15 | Brand palette, typography and logo | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-16 | Dark mode | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-17 | Icons, motion and micro-interactions | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
-| T-18 | Canvas-first Workspace redesign: settings gear + Send-to-profile drawers | M3 | main | In progress | 50 | 3/6 | - | - |
+| T-18 | Canvas-first Workspace redesign: settings gear + Send-to-profile drawers | M3 | main | In progress | 83 | 5/6 | - | - |
 
 <details><summary>T-01 activities</summary>
 
@@ -330,8 +330,8 @@ Overall: **87%**
 | T-18.0 PageShell sidebar-collapse mechanism (sidebarVisible, CSS-only, contents stay mounted) | Done | 100 | - |
 | T-18.1 Settings and Send drawer components + App.tsx rewiring | Done | 100 | - |
 | T-18.2 Workspace floating toolbar clusters + toolbarEnd slot | Done | 100 | - |
-| T-18.3 e2e updates (smoke, core-journey) + new mount-safety regression and guard tests | In progress | 0 | - |
-| T-18.4 Docs: SCREENS.md, USER_FLOWS.md, ARCHITECTURE.md (D-13) | Not started | 0 | - |
+| T-18.3 e2e updates (smoke, core-journey) + new mount-safety regression and guard tests | Done | 100 | - |
+| T-18.4 Docs: SCREENS.md, USER_FLOWS.md, ARCHITECTURE.md (D-13) | Done | 100 | - |
 | T-18.5 Definition of done verified - evidence: | Not started | 0 | - |
 
 </details>
