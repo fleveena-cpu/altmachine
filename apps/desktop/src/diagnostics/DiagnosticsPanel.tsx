@@ -28,7 +28,6 @@ export function DiagnosticsPanel() {
 
   return (
     <Panel title="Diagnostics">
-      <p id="open-hint">File opening arrives in task T-06.</p>
       {state.kind === "loading" && <p>Checking health…</p>}
       {state.kind === "error" && (
         <StatusBadge tone="danger" label={`Health check failed: ${state.message}`} />

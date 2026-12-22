@@ -33,6 +33,43 @@
   padding: var(--am-space-3);
   background: var(--am-color-surface);
   border-left: 1px solid var(--am-color-border);
+  min-width: 0; /* lets the grid track actually shrink to 0 when collapsed */
+}
+/* Collapses the sidebar column to zero width without unmounting whatever is inside it — a
+   caller's sidebar content may hold state (a live connection, an in-progress job) that must
+   survive being hidden. `inert` (set by PageShell) removes it from the accessibility tree; this
+   rule does the actual visual hiding, since `inert` alone has no display effect. */
+.am-shell--sidebar-collapsed {
+  grid-template-columns: 1fr 0;
+}
+.am-shell--sidebar-collapsed .am-shell__sidebar {
+  padding: 0;
+  border-left: none;
+  overflow: hidden;
+}
+
+/* Drawer: a sidebar panel opened on demand (e.g. Settings, Send), with a close button up top. */
+.am-drawer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.am-drawer__header {
+  display: flex;
+  align-items: center;
+  gap: var(--am-space-2);
+  margin-bottom: var(--am-space-3);
+}
+.am-drawer__header h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--am-font-size-md);
+}
+.am-drawer__body {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
 }
 .am-shell__status {
   grid-area: status;

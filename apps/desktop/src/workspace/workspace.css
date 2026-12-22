@@ -1,28 +1,47 @@
 .workspace {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  gap: var(--am-spacing-md);
-  padding: var(--am-spacing-md);
-}
-
-.workspace__toolbar {
-  display: flex;
-  gap: var(--am-spacing-md);
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.workspace__canvas {
+  position: relative;
+  /* Both children are position:absolute (taken out of flow) so this has no in-flow content to
+     size itself from; without flex:1 it collapses to zero width in .am-shell__main's row. */
   flex: 1;
+  height: 100%;
+}
+
+/* Canvas-first (T-18): the drawing fills the whole area; the toolbar clusters float over it
+   rather than pushing it down, so there's nothing on screen by default but the drawing itself. */
+.workspace__canvas {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--am-color-background-secondary);
-  border-radius: var(--am-radius-md);
+  background-color: var(--am-color-bg);
   overflow: hidden;
-  position: relative;
-  min-height: 300px;
+}
+
+.workspace__toolbar,
+.workspace__toolbar-end {
+  position: absolute;
+  top: var(--am-space-3);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--am-space-2);
+  padding: var(--am-space-2);
+  background: var(--am-color-surface);
+  border-radius: var(--am-radius-md);
+  box-shadow: var(--am-shadow-1);
+  flex-wrap: wrap;
+}
+.workspace__toolbar {
+  left: var(--am-space-3);
+}
+.workspace__toolbar-end {
+  right: var(--am-space-3);
+}
+.workspace__profile-label {
+  font-size: var(--am-font-size-sm);
+  color: var(--am-color-text-muted);
+  white-space: nowrap;
 }
 
 .workspace__loading {

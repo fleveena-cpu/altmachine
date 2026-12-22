@@ -1,0 +1,78 @@
+import { useState } from "react";
+import { ArrowLeft, X } from "lucide-react";
+import { Button, EmptyState, IconButton } from "@altmachine/ui";
+import type { Document, MachineProfile, PlotterProcessProfile } from "@altmachine/core";
+import { GcodePanel } from "../gcode/GcodePanel";
+import { SendPanel } from "../send/SendPanel";
+
+export interface SendDrawerProps {
+  /** Visually and from-the-accessibility-tree hidden while not the active drawer, but never
+   * unmounted (see T-18's mount-safety requirement: a live connection or streaming job must
+   * never be left with no UI able to see or stop it). */
+  hidden: boolean;
+  onClose: () => void;
+  onOpenSettings: () => void;
+  document: Document | null;
+  machineProfile: MachineProfile | null;
+  processProfile: PlotterProcessProfile | null;
+}
+
+/** S-03 + S-04 behind "Send to {profile}" (T-18): G-code first, then Send, as two steps of one
+ * drawer. Once mounted (first opened), this component and everything under it — including
+ * SendPanel's live connection/job state — stays mounted for the rest of the session; only
+ * `hidden` toggles, matching T-14's fix for the same risk. */
+export function SendDrawer({
+  hidden,
+  onClose,
+  onOpenSettings,
+  document,
+  machineProfile,
+  processProfile,
+}: SendDrawerProps) {
+  const [step, setStep] = useState<"gcode" | "send">("gcode");
+  const [sentGcode, setSentGcode] = useState("");
+
+  return (
+    <div className="am-drawer" hidden={hidden} aria-label="Send">
+      <div className="am-drawer__header">
+        {step === "send" && (
+          <IconButton icon={ArrowLeft} label="Back to G-code" onPress={() => setStep("gcode")} />
+        )}
+        <h2>Send</h2>
+        <IconButton icon={X} label="Close send" onPress={onClose} />
+      </div>
+      <div className="am-drawer__body">
+        {!machineProfile || !processProfile ? (
+          // Reachable if the active profile is deleted while this drawer is already mounted
+          // (the "Send to {profile}" button itself never opens this drawer without a profile).
+          <EmptyState
+            title="No profile yet"
+            body="Generating and sending G-code needs a machine and a process profile."
+            action={
+              <Button variant="primary" onPress={onOpenSettings}>
+                Go to Settings
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            <div hidden={step !== "gcode"}>
+              <GcodePanel
+                document={document}
+                machineProfile={machineProfile}
+                processProfile={processProfile}
+                onSend={(gcode) => {
+                  setSentGcode(gcode);
+                  setStep("send");
+                }}
+              />
+            </div>
+            <div hidden={step !== "send"}>
+              <SendPanel machineProfile={machineProfile} gcode={sentGcode} />
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
