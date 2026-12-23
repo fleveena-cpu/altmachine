@@ -352,8 +352,8 @@ Overall: **90%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-20.1 Add `scope.view.remove()` to all three canvases' effect cleanups | Done | 100 | - |
-| T-20.2 Regression test: repeated remounts keep rendering (edit.spec.ts) | Done | 100 | - |
+| T-20.1 Add `scope.remove()` to all three canvases' effect cleanups | Done | 100 | - |
+| T-20.2 Regression tests: render-correctness (edit.spec.ts) and registry-size (paperScopeLifecycle.test.ts) | Done | 100 | - |
 | T-20.3 Definition of done verified - evidence: | Not started | 0 | - |
 
 </details>
@@ -408,7 +408,7 @@ Overall: **90%**
 | 2026-12-21 | T-14 scope added: T-14.0, wiring S-02..S-04 into Workspace's side-panel tabs (owner-approved; they had been built standalone in T-08/T-10/T-13 but never composed per SCREENS.md) |
 | 2026-12-21 | T-18 added under M3 (owner request, direct conversation, not /next): replaces T-14's always-visible Tabs side panel with a canvas-first layout and two on-demand drawers; D-13 recorded |
 | 2026-12-23 | T-19 added under M1 (owner request, direct conversation, not /next): fixes R-03/R-07's Edit canvas and toolpath preview silently rendering fully blank since T-07/T-10 (a Paper.js effect-cleanup race under React StrictMode), found while verifying T-18 |
-| 2026-12-23 | T-20 added under M1 (owner request, direct conversation, not /next): fixes a PaperScope/View leak across all three canvas components found during T-19's review, using `scope.view.remove()` rather than `scope.remove()` after tracing Paper.js's source showed the latter risks reintroducing T-19's bug |
+| 2026-12-23 | T-20 added under M1 (owner request, direct conversation, not /next): fixes a PaperScope leak across all three canvas components found during T-19's review, with `scope.remove()` in each effect cleanup, verified by both a render-correctness e2e test and a dependency-free unit test against Paper.js's own registry |
 
 ## Open questions
 

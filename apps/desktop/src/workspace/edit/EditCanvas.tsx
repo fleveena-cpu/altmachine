@@ -138,12 +138,13 @@ export function EditCanvas({
         zoom: scope.view.zoom,
       };
       // Every edit commit remounts this effect on the same canvas, each time creating a new
-      // PaperScope; without disposing the old view, its DOM/window event listeners would leak
-      // indefinitely. `scope.view.remove()` (not `scope.remove()`/`project.remove()`, which
-      // cascade through `_changed()` and can schedule a deferred `requestAnimationFrame` repaint
-      // that fires after a later remount has already drawn, reintroducing the blank-canvas bug
-      // under rapid successive edits) does pure bookkeeping: unregisters listeners, no redraw.
-      scope.view.remove();
+      // PaperScope; without disposing the old one, both the scope itself (kept alive in Paper.js's
+      // global registry, along with the whole document's path/style tree it still references) and
+      // its view's DOM/window event listeners would leak indefinitely. `scope.remove()` is pure
+      // registry bookkeeping (confirmed by reading Paper.js 0.17.0's source: `Project` extends
+      // `PaperScopeItem`, whose `remove()` has no `_changed()`/redraw side effect at all) — safe to
+      // call here, unlike removing *items* from a project, which does trigger a redraw.
+      scope.remove();
     };
   }, [document, selectedIds, onSelect, onClearSelection]);
 
