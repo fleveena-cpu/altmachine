@@ -71,23 +71,23 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **90%**
+Overall: **91%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | Done | 100 | 15/15 |
+| M1 MVP | Done | 100 | 16/16 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | In progress | 40 | 1/4 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
 | R-01 Open one SVG or DXF into the Workspace | Done | 100 | T-03, T-04, T-05, T-06, T-14 |
-| R-02 View mode: pan and zoom, plus a 2D dimension toggle | Done | 100 | T-06, T-14 |
-| R-03 Edit mode on the same object's geometry and bounds | Done | 100 | T-07, T-14, T-19 |
+| R-02 View mode: pan and zoom, plus a 2D dimension toggle | Done | 100 | T-06, T-14, T-20 |
+| R-03 Edit mode on the same object's geometry and bounds | Done | 100 | T-07, T-14, T-19, T-20 |
 | R-04 Machine profiles (type, work area, max feed, connection) | Done | 100 | T-08, T-14 |
 | R-05 Plotter process settings | Done | 100 | T-08, T-14 |
 | R-06 Generate G-code with mandatory safety checks | Done | 100 | T-09, T-10, T-14 |
-| R-07 Edit G-code with a toolpath preview | Done | 100 | T-10, T-14, T-19 |
+| R-07 Edit G-code with a toolpath preview | Done | 100 | T-10, T-14, T-19, T-20 |
 | R-08 Send over USB serial or network | Done | 100 | T-11, T-12, T-13, T-14 |
 | R-09 Save G-code for an SD card | Done | 100 | T-11, T-13, T-14 |
 | R-10 Load an image and convert it to vector | Not started | 0 | - |
@@ -115,6 +115,7 @@ Overall: **90%**
 | T-17 | Icons, motion and micro-interactions | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-18 | Canvas-first Workspace redesign: settings gear + Send-to-profile drawers | M3 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/33 |
 | T-19 | Fix Edit canvas and toolpath preview rendering as fully blank | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/34 |
+| T-20 | Fix PaperScope/View leak across all three canvas components | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/35 |
 
 <details><summary>T-01 activities</summary>
 
@@ -346,6 +347,16 @@ Overall: **90%**
 | T-19.3 Definition of done verified - evidence: both acceptance criteria met: EditCanvas and ToolpathPreview now paint real content (46-110 distinct pixel colours, was 1/transparent), guarded by new pixel-content regression tests in edit.spec.ts and gcode.spec.ts; code-reviewer APPROVED (independently verified the root cause against Paper.js 0.17.0's actual source — confirmed the view.requestUpdate()/requestAnimationFrame race precisely — and confirmed the e2e harness genuinely runs under StrictMode so the regression tests exercise the real bug path); ux-reviewer APPROVED (token/colour usage and contrast correct now that rendering works, screenshots confirmed sensible at both sizes, correctly scoped as a pure bug fix with no SCREENS.md/DESIGN_SYSTEM.md changes needed); lint/format/typecheck/unit (147)/full e2e (66, run 2x clean)/rustfmt/clippy/cargo test/build/plan --check all green | Done | 100 | - |
 
 </details>
+
+<details><summary>T-20 activities</summary>
+
+| Activity | Status | % | Steps |
+|---|---|---|---|
+| T-20.1 Add `scope.remove()` to all three canvases' effect cleanups | Done | 100 | - |
+| T-20.2 Regression tests: render-correctness (edit.spec.ts) and registry-size (paperScopeLifecycle.test.ts) | Done | 100 | - |
+| T-20.3 Definition of done verified - evidence: all acceptance criteria met: `scope.remove()` in all three canvases' cleanups, verified safe by reading Paper.js 0.17.0's source directly (`Project` extends `PaperScopeItem`, whose `remove()` has no redraw side effect); guarded by a render-correctness e2e test and a dependency-free unit test against Paper.js's own registry (not DOM-observable, so not Playwright-testable); code-reviewer APPROVED (2 rounds: round 1 caught a wrong source trace that left a worse residual leak and asked for registry-level test coverage, both corrected; round 2 independently re-traced the source, re-ran the full test suite, confirmed the fix and docs were both accurate); lint/format/typecheck/unit (150)/full e2e (68, run 2x clean)/rustfmt/clippy/cargo test/build/plan --check all green | Done | 100 | - |
+
+</details>
 <!-- plan:summary:end -->
 
 ## Backlog
@@ -354,12 +365,12 @@ Overall: **90%**
 - Later: more import formats (PDF, AI, EPS), Marlin and Ruida, jogging and homing UI, code signing, auto-update,
   macOS build, translations, opt-in error reporting.
 - Polish ideas found during M1 go here tagged "polish".
-- Bug: `EditCanvas`/`ToolpathPreview`/`WorkspaceCanvas` (Paper.js) never call `scope.remove()`/
-  `scope.view.remove()` in their effect cleanups, so every remount permanently registers a new
-  `PaperScope` and leaves its `View`'s event listeners attached — a real leak (worst for
-  `EditCanvas`, which remounts on every edit commit). Found during T-19's review (code-reviewer),
-  unrelated to T-19's own fix. Needs an explicit `view.remove()` call, since `Project` doesn't
-  cascade that in Paper.js 0.17.0.
+- Bug: Edit mode preserves pan/zoom across edits (so the view doesn't jump mid-edit) but has no
+  way to refit the view afterward (unlike View mode's `F` key) — repeated "Scale up" on a selection
+  eventually grows the geometry past the fixed, preserved viewport, with no way back to seeing it
+  short of leaving and re-entering Edit mode. Found during T-20 while stress-testing the PaperScope
+  leak fix (ruled out as the leak's cause: shrinking never reproduces it, only growing past the
+  fixed view). A real, pre-existing UX gap, not fixed in T-20.
 - Bug: several CSS files (`apps/desktop/src/workspace/workspace.css`, `gcode/gcode.css`,
   `send/send.module.css`, `profiles/ProfilesPanel.module.css`) reference custom properties
   (`--am-spacing-*`, `--am-type-*`, `--am-color-background-secondary`, etc.) never defined in
@@ -397,6 +408,7 @@ Overall: **90%**
 | 2026-12-21 | T-14 scope added: T-14.0, wiring S-02..S-04 into Workspace's side-panel tabs (owner-approved; they had been built standalone in T-08/T-10/T-13 but never composed per SCREENS.md) |
 | 2026-12-21 | T-18 added under M3 (owner request, direct conversation, not /next): replaces T-14's always-visible Tabs side panel with a canvas-first layout and two on-demand drawers; D-13 recorded |
 | 2026-12-23 | T-19 added under M1 (owner request, direct conversation, not /next): fixes R-03/R-07's Edit canvas and toolpath preview silently rendering fully blank since T-07/T-10 (a Paper.js effect-cleanup race under React StrictMode), found while verifying T-18 |
+| 2026-12-23 | T-20 added under M1 (owner request, direct conversation, not /next): fixes a PaperScope leak across all three canvas components found during T-19's review, with `scope.remove()` in each effect cleanup, verified by both a render-correctness e2e test and a dependency-free unit test against Paper.js's own registry |
 
 ## Open questions
 

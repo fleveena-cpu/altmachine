@@ -9,6 +9,21 @@ import AxeBuilder from "@axe-core/playwright";
 const here = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = resolve(here, "..", "..", "fixtures", "svg", "mm-units.svg");
 
+const EDIT_CANVAS_SELECTOR =
+  '[aria-label="Edit canvas — click a path to select (Shift-click to add), arrow keys move the selection, Delete removes it"]';
+
+/** Count of distinct RGB colours in a canvas's rendered pixels — a real paint happened, not just
+ * that the element exists with the right accessible name. */
+async function canvasColorCount(page: Page, selector: string): Promise<number> {
+  return page.locator(selector).evaluate((el: HTMLCanvasElement) => {
+    const ctx = el.getContext("2d")!;
+    const data = ctx.getImageData(0, 0, el.width, el.height).data;
+    const seen = new Set<string>();
+    for (let i = 0; i < data.length; i += 4) seen.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+    return seen.size;
+  });
+}
+
 async function loadDrawing(page: Page) {
   await page.goto("/");
   const [chooser] = await Promise.all([
@@ -29,18 +44,7 @@ async function enterEdit(page: Page) {
   // effect-cleanup race under React StrictMode cleared the second of two double-invoked mounts'
   // drawing) even though every DOM/role assertion around it passed — the paths simply weren't
   // painted. Assert actual pixel content, not just that the <canvas> element exists.
-  const colors = await page
-    .locator(
-      '[aria-label="Edit canvas — click a path to select (Shift-click to add), arrow keys move the selection, Delete removes it"]',
-    )
-    .evaluate((el: HTMLCanvasElement) => {
-      const ctx = el.getContext("2d")!;
-      const data = ctx.getImageData(0, 0, el.width, el.height).data;
-      const seen = new Set<string>();
-      for (let i = 0; i < data.length; i += 4) seen.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
-      return seen.size;
-    });
-  expect(colors).toBeGreaterThan(1);
+  expect(await canvasColorCount(page, EDIT_CANVAS_SELECTOR)).toBeGreaterThan(1);
 }
 
 test("edit: transform, then undo/redo restores each step", async ({ page }, testInfo) => {
@@ -98,6 +102,25 @@ test("edit: leaving with unsaved edits prompts to keep or discard", async ({ pag
   await page.getByRole("button", { name: "Discard" }).click();
   await expect(page.getByText(/80\.0 × 40\.0 mm/)).toBeVisible();
   await expect(page.getByText(/edited/)).toHaveCount(0);
+});
+
+test("edit: repeated edits keep rendering correctly (no leaked Paper.js scopes)", async ({
+  page,
+}) => {
+  await loadDrawing(page);
+  await enterEdit(page);
+
+  // Every edit commit remounts EditCanvas's Paper.js scope on the same <canvas> element. A prior
+  // version disposed the stale scope with `scope.remove()`, which internally triggers Paper.js's
+  // change-notification path and can schedule a deferred repaint that fires after a later remount
+  // has already drawn — silently blanking the canvas again after a few rapid edits, even though
+  // the very first edit renders fine. Move (not scale: growing the shape past a fixed, preserved
+  // viewport is a separate, legitimate reason content can leave the visible canvas, unrelated to
+  // this check) repeatedly and confirm every remount still paints.
+  for (let i = 0; i < 6; i++) {
+    await page.getByRole("button", { name: "Move right 1 mm" }).click();
+    expect(await canvasColorCount(page, EDIT_CANVAS_SELECTOR)).toBeGreaterThan(1);
+  }
 });
 
 test("edit screen has no accessibility violations (WCAG 2.2 AA)", async ({ page }) => {

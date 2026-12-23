@@ -137,7 +137,14 @@ export function EditCanvas({
         cy: scope.view.center.y,
         zoom: scope.view.zoom,
       };
-      scope.view.onMouseDown = null;
+      // Every edit commit remounts this effect on the same canvas, each time creating a new
+      // PaperScope; without disposing the old one, both the scope itself (kept alive in Paper.js's
+      // global registry, along with the whole document's path/style tree it still references) and
+      // its view's DOM/window event listeners would leak indefinitely. `scope.remove()` is pure
+      // registry bookkeeping (confirmed by reading Paper.js 0.17.0's source: `Project` extends
+      // `PaperScopeItem`, whose `remove()` has no `_changed()`/redraw side effect at all) — safe to
+      // call here, unlike removing *items* from a project, which does trigger a redraw.
+      scope.remove();
     };
   }, [document, selectedIds, onSelect, onClearSelection]);
 

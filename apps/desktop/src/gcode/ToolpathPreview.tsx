@@ -71,6 +71,15 @@ export function ToolpathPreview({ gcode, workArea }: ToolpathPreviewProps) {
       scope.view.scale(0.9);
     }
     scope.view.update();
+
+    // Every re-check/edit remounts this effect on the same canvas, each time creating a new
+    // PaperScope; without disposing the old one, both the scope itself (kept alive in Paper.js's
+    // global registry, along with the whole toolpath's path tree it still references) and its
+    // view's DOM/window event listeners would leak indefinitely. `scope.remove()` is pure registry
+    // bookkeeping (confirmed by reading Paper.js 0.17.0's source: `Project` extends
+    // `PaperScopeItem`, whose `remove()` has no `_changed()`/redraw side effect at all) — safe to
+    // call here, unlike removing *items* from a project, which does trigger a redraw.
+    return () => scope.remove();
   }, [gcode, workArea.width, workArea.height]);
 
   return (
