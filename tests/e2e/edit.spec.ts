@@ -24,6 +24,23 @@ async function enterEdit(page: Page) {
   // View/Edit is a single-select ToggleGroup, rendered as a radiogroup.
   await page.getByRole("radio", { name: "Edit", exact: true }).click();
   await expect(page.getByRole("toolbar", { name: "Edit operations" })).toBeVisible();
+
+  // Regression check: the edit canvas previously rendered fully blank in every browser (a paper.js
+  // effect-cleanup race under React StrictMode cleared the second of two double-invoked mounts'
+  // drawing) even though every DOM/role assertion around it passed — the paths simply weren't
+  // painted. Assert actual pixel content, not just that the <canvas> element exists.
+  const colors = await page
+    .locator(
+      '[aria-label="Edit canvas — click a path to select (Shift-click to add), arrow keys move the selection, Delete removes it"]',
+    )
+    .evaluate((el: HTMLCanvasElement) => {
+      const ctx = el.getContext("2d")!;
+      const data = ctx.getImageData(0, 0, el.width, el.height).data;
+      const seen = new Set<string>();
+      for (let i = 0; i < data.length; i += 4) seen.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+      return seen.size;
+    });
+  expect(colors).toBeGreaterThan(1);
 }
 
 test("edit: transform, then undo/redo restores each step", async ({ page }, testInfo) => {

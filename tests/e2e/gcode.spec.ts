@@ -10,6 +10,21 @@ async function generate(page: Page) {
   ).toBeVisible();
   await page.getByRole("button", { name: "Generate G-code" }).click();
   await expect(page.getByText("Checks passed")).toBeVisible();
+
+  // Regression check: the toolpath preview previously rendered fully blank (a paper.js
+  // effect-cleanup race under React StrictMode cleared the second of two double-invoked mounts'
+  // drawing) even though every DOM/role assertion around it passed — the toolpath simply wasn't
+  // painted. Assert actual pixel content, not just that the <canvas> element exists.
+  const colors = await page
+    .locator('[aria-label*="Toolpath preview"]')
+    .evaluate((el: HTMLCanvasElement) => {
+      const ctx = el.getContext("2d")!;
+      const data = ctx.getImageData(0, 0, el.width, el.height).data;
+      const seen = new Set<string>();
+      for (let i = 0; i < data.length; i += 4) seen.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+      return seen.size;
+    });
+  expect(colors).toBeGreaterThan(1);
 }
 
 test("gcode: generate produces G-code, passing checks, with Send enabled", async ({
