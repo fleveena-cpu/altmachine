@@ -21,6 +21,14 @@
   min-height: 0;
 }
 
+/* Grid items default to min-width:auto (their content's min-content size); CodeMirror's
+   unwrapped lines give .gcode-editor a large min-content width, so without this the editor
+   column hogs space and squeezes the toolpath preview to near-zero in a narrow container (e.g.
+   the T-18 Send drawer, ~340px wide) even though both columns are 1fr. */
+.gcode-panel__body > * {
+  min-width: 0;
+}
+
 .gcode-editor {
   height: 100%;
   min-height: 0;

@@ -1,5 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AmDialog, Button, EmptyState, ToggleGroup, Toast, ToastRegion } from "@altmachine/ui";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  AmDialog,
+  Button,
+  EmptyState,
+  IconButton,
+  ToggleGroup,
+  Toast,
+  ToastRegion,
+} from "@altmachine/ui";
+import { FolderOpen, Ruler } from "lucide-react";
 import { computeBounds, importSvg, type Document, type ImportSvgError } from "@altmachine/core";
 import "./workspace.css";
 import { WorkspaceCanvas } from "./WorkspaceCanvas";
@@ -13,16 +22,19 @@ type Mode = "view" | "edit";
 
 export interface WorkspaceProps {
   onStatusChange?: (status: string) => void;
-  /** The loaded document (null when none), mirrored up so the side panel's G-code/Send tabs
-   * (S-03/S-04) can generate from and send the same geometry this screen shows. */
+  /** The loaded document (null when none), mirrored up so the Send drawer (S-03/S-04) can
+   * generate from and send the same geometry this screen shows. */
   onDocumentChange?: (document: Document | null) => void;
+  /** Settings/profile/send controls (T-18), owned by App.tsx — Workspace never imports
+   * useProfiles. Rendered in its own floating cluster, opposite the Open/Mode/Dimensions one. */
+  toolbarEnd?: ReactNode;
 }
 
 // A throwaway empty document so the history hook always has a present; it is never shown
 // (the canvas only renders once a real document has loaded and state is "view").
 const EMPTY_DOC: Document = { id: "none", sourceName: "", units: "mm", paths: [] };
 
-export function Workspace({ onStatusChange, onDocumentChange }: WorkspaceProps) {
+export function Workspace({ onStatusChange, onDocumentChange, toolbarEnd }: WorkspaceProps) {
   const [state, setstate] = useState<WorkspaceState>("empty");
   const [mode, setMode] = useState<Mode>("view");
   const [error, setError] = useState<ImportSvgError | null>(null);
@@ -157,6 +169,12 @@ export function Workspace({ onStatusChange, onDocumentChange }: WorkspaceProps) 
     <>
       <div className="workspace">
         <div className="workspace__toolbar">
+          <IconButton
+            icon={FolderOpen}
+            label="Open SVG…"
+            variant="primary"
+            onPress={handleOpenClick}
+          />
           <ToggleGroup
             aria-label="Mode"
             options={[
@@ -173,19 +191,16 @@ export function Workspace({ onStatusChange, onDocumentChange }: WorkspaceProps) 
           />
 
           {hasDocument && mode === "view" && (
-            <Button
-              onPress={() => setShowDimensions((p) => !p)}
+            <IconButton
+              icon={Ruler}
+              label={showDimensions ? "Hide dimensions" : "Show dimensions"}
               aria-pressed={showDimensions}
-              aria-label={showDimensions ? "Hide dimensions" : "Show dimensions"}
-            >
-              Dimensions {showDimensions ? "✓" : ""}
-            </Button>
+              onPress={() => setShowDimensions((p) => !p)}
+            />
           )}
-
-          <Button variant="primary" onPress={handleOpenClick}>
-            Open SVG…
-          </Button>
         </div>
+
+        {toolbarEnd && <div className="workspace__toolbar-end">{toolbarEnd}</div>}
 
         <div className="workspace__canvas">
           {state === "empty" && (
@@ -193,7 +208,7 @@ export function Workspace({ onStatusChange, onDocumentChange }: WorkspaceProps) 
               title="Open a drawing to start"
               body="Load an SVG or DXF file. You'll view it, edit it, generate G-code and send it to your plotter from this screen."
               action={
-                <Button variant="primary" onPress={handleOpenClick} aria-describedby="open-hint">
+                <Button variant="primary" onPress={handleOpenClick}>
                   Open SVG or DXF…
                 </Button>
               }

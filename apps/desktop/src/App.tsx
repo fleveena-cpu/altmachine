@@ -1,101 +1,100 @@
-import { useState } from "react";
-import { Button, EmptyState, PageShell, Tabs } from "@altmachine/ui";
+import { useCallback, useRef, useState } from "react";
+import { Button, IconButton, PageShell } from "@altmachine/ui";
+import { Settings } from "lucide-react";
 import type { Document } from "@altmachine/core";
 import { Workspace } from "./workspace/Workspace";
-import { DiagnosticsPanel } from "./diagnostics/DiagnosticsPanel";
-import { ProfilesPanel } from "./profiles/ProfilesPanel";
 import { useProfiles } from "./profiles/useProfiles";
-import { GcodePanel } from "./gcode/GcodePanel";
-import { SendPanel } from "./send/SendPanel";
+import { SettingsDrawer } from "./shell/SettingsDrawer";
+import { SendDrawer } from "./shell/SendDrawer";
 
-/** S-01 Workspace: the one screen that owns the full flow (docs/ux/SCREENS.md). */
+type ActiveDrawer = "settings" | "send" | null;
+
+/** S-01 Workspace: the one screen that owns the full flow (docs/ux/SCREENS.md). Canvas-first
+ * (T-18): the side panel is collapsed unless a drawer is open, reached from the floating toolbar's
+ * gear icon (Settings) or "Send to {profile}" button (Send). */
 export default function App() {
   const [statusBarText, setStatusBarText] = useState("No file loaded");
   const [document, setDocument] = useState<Document | null>(null);
-  const [gcode, setGcode] = useState("");
-  const [sidePanelTab, setSidePanelTab] = useState("profiles");
+  const [activeDrawer, setActiveDrawer] = useState<ActiveDrawer>(null);
+  // One-way latch: once Send has been opened, its subtree (GcodePanel/SendPanel/useSendJob) stays
+  // mounted for the rest of the session, per T-18's mount-safety requirement. `activeDrawer`
+  // alone only controls visibility (via SendDrawer's `hidden` prop), never mounting.
+  const [sendDrawerMounted, setSendDrawerMounted] = useState(false);
   const [profilesState, profilesActions] = useProfiles();
+
+  // These drawers aren't modal (the canvas stays usable alongside them), so there's no focus
+  // trap — but a keyboard user still needs focus to land inside the drawer on open and return to
+  // its trigger on close, rather than being left wherever it was on the canvas. Tracked as
+  // "whichever element was actually clicked" rather than a fixed per-drawer ref, since the one
+  // "Send to {profile}" / "Set up profile" button can open either drawer depending on whether a
+  // machine profile exists.
+  const lastTriggerRef = useRef<HTMLElement | null>(null);
 
   const machineProfile =
     profilesState.machineProfiles.find((p) => p.id === profilesState.selectedMachineId) ?? null;
   const processProfile =
     profilesState.plotterProfiles.find((p) => p.id === profilesState.selectedPlotterId) ?? null;
 
+  const openSettings = useCallback((e?: { target: Element }) => {
+    // No event when called programmatically (e.g. SendDrawer's own "Go to Settings" guard
+    // action) — leave lastTriggerRef as whatever last opened the current drawer in that case.
+    if (e) lastTriggerRef.current = e.target as HTMLElement;
+    setActiveDrawer("settings");
+  }, []);
+  const openSend = useCallback((e: { target: Element }) => {
+    lastTriggerRef.current = e.target as HTMLElement;
+    setSendDrawerMounted(true);
+    setActiveDrawer("send");
+  }, []);
+  const closeDrawer = useCallback(() => {
+    setActiveDrawer(null);
+    lastTriggerRef.current?.focus();
+  }, []);
+
   return (
     <PageShell
       title="AltMachine"
+      sidebarVisible={activeDrawer !== null}
       sidebar={
-        <Tabs
-          aria-label="Side panel tabs"
-          selectedKey={sidePanelTab}
-          onSelectionChange={(key) => setSidePanelTab(String(key))}
-          items={[
-            {
-              id: "profiles",
-              label: "Profiles",
-              content: <ProfilesPanel state={profilesState} actions={profilesActions} />,
-            },
-            {
-              id: "gcode",
-              label: "G-code",
-              // Force-mounted: generated/edited G-code is local state inside GcodePanel, not
-              // lifted here, so switching away to another tab and back must not lose it.
-              forceMount: true,
-              content:
-                machineProfile && processProfile ? (
-                  <GcodePanel
-                    document={document}
-                    machineProfile={machineProfile}
-                    processProfile={processProfile}
-                    onSend={(sent) => {
-                      setGcode(sent);
-                      setSidePanelTab("send");
-                    }}
-                  />
-                ) : (
-                  <EmptyState
-                    title="No profile picked yet"
-                    body="G-code generation needs a machine and a process profile."
-                    action={
-                      <Button variant="primary" onPress={() => setSidePanelTab("profiles")}>
-                        Go to Profiles
-                      </Button>
-                    }
-                  />
-                ),
-            },
-            {
-              id: "send",
-              label: "Send",
-              // Force-mounted: a live connection or streaming job lives in useSendJob's state,
-              // which must survive switching to another tab and back (SCREENS.md S-04's hold/
-              // stop are "always one click away while streaming").
-              forceMount: true,
-              content: machineProfile ? (
-                <SendPanel machineProfile={machineProfile} gcode={gcode} />
-              ) : (
-                <EmptyState
-                  title="No machine profile picked yet"
-                  body="Connecting and sending needs a machine profile."
-                  action={
-                    <Button variant="primary" onPress={() => setSidePanelTab("profiles")}>
-                      Go to Profiles
-                    </Button>
-                  }
-                />
-              ),
-            },
-            {
-              id: "diagnostics",
-              label: "Diagnostics",
-              content: <DiagnosticsPanel />,
-            },
-          ]}
-        />
+        activeDrawer !== null || sendDrawerMounted ? (
+          <>
+            {activeDrawer === "settings" && (
+              <SettingsDrawer
+                state={profilesState}
+                actions={profilesActions}
+                onClose={closeDrawer}
+              />
+            )}
+            {sendDrawerMounted && (
+              <SendDrawer
+                hidden={activeDrawer !== "send"}
+                onClose={closeDrawer}
+                onOpenSettings={openSettings}
+                document={document}
+                machineProfile={machineProfile}
+                processProfile={processProfile}
+              />
+            )}
+          </>
+        ) : null
       }
       statusBar={<span>{statusBarText}</span>}
     >
-      <Workspace onStatusChange={setStatusBarText} onDocumentChange={setDocument} />
+      <Workspace
+        onStatusChange={setStatusBarText}
+        onDocumentChange={setDocument}
+        toolbarEnd={
+          <>
+            <span className="workspace__profile-label">
+              {machineProfile ? machineProfile.name : "No profile yet"}
+            </span>
+            <Button variant="primary" onPress={machineProfile ? openSend : openSettings}>
+              {machineProfile ? `Send to ${machineProfile.name}` : "Set up profile"}
+            </Button>
+            <IconButton icon={Settings} label="Settings" onPress={openSettings} />
+          </>
+        }
+      />
     </PageShell>
   );
 }
