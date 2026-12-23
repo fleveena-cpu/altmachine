@@ -71,23 +71,23 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **90%**
+Overall: **91%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 98 | 15/16 |
+| M1 MVP | Done | 100 | 16/16 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | In progress | 40 | 1/4 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
 | R-01 Open one SVG or DXF into the Workspace | Done | 100 | T-03, T-04, T-05, T-06, T-14 |
-| R-02 View mode: pan and zoom, plus a 2D dimension toggle | In progress | 93 | T-06, T-14, T-20 |
-| R-03 Edit mode on the same object's geometry and bounds | In progress | 94 | T-07, T-14, T-19, T-20 |
+| R-02 View mode: pan and zoom, plus a 2D dimension toggle | Done | 100 | T-06, T-14, T-20 |
+| R-03 Edit mode on the same object's geometry and bounds | Done | 100 | T-07, T-14, T-19, T-20 |
 | R-04 Machine profiles (type, work area, max feed, connection) | Done | 100 | T-08, T-14 |
 | R-05 Plotter process settings | Done | 100 | T-08, T-14 |
 | R-06 Generate G-code with mandatory safety checks | Done | 100 | T-09, T-10, T-14 |
-| R-07 Edit G-code with a toolpath preview | In progress | 94 | T-10, T-14, T-19, T-20 |
+| R-07 Edit G-code with a toolpath preview | Done | 100 | T-10, T-14, T-19, T-20 |
 | R-08 Send over USB serial or network | Done | 100 | T-11, T-12, T-13, T-14 |
 | R-09 Save G-code for an SD card | Done | 100 | T-11, T-13, T-14 |
 | R-10 Load an image and convert it to vector | Not started | 0 | - |
@@ -115,7 +115,7 @@ Overall: **90%**
 | T-17 | Icons, motion and micro-interactions | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-18 | Canvas-first Workspace redesign: settings gear + Send-to-profile drawers | M3 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/33 |
 | T-19 | Fix Edit canvas and toolpath preview rendering as fully blank | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/34 |
-| T-20 | Fix PaperScope/View leak across all three canvas components | M1 | main | In progress | 66 | 2/3 | - | - |
+| T-20 | Fix PaperScope/View leak across all three canvas components | M1 | main | Done | 100 | 3/3 | - | - |
 
 <details><summary>T-01 activities</summary>
 
@@ -354,7 +354,7 @@ Overall: **90%**
 |---|---|---|---|
 | T-20.1 Add `scope.remove()` to all three canvases' effect cleanups | Done | 100 | - |
 | T-20.2 Regression tests: render-correctness (edit.spec.ts) and registry-size (paperScopeLifecycle.test.ts) | Done | 100 | - |
-| T-20.3 Definition of done verified - evidence: | Not started | 0 | - |
+| T-20.3 Definition of done verified - evidence: all acceptance criteria met: `scope.remove()` in all three canvases' cleanups, verified safe by reading Paper.js 0.17.0's source directly (`Project` extends `PaperScopeItem`, whose `remove()` has no redraw side effect); guarded by a render-correctness e2e test and a dependency-free unit test against Paper.js's own registry (not DOM-observable, so not Playwright-testable); code-reviewer APPROVED (2 rounds: round 1 caught a wrong source trace that left a worse residual leak and asked for registry-level test coverage, both corrected; round 2 independently re-traced the source, re-ran the full test suite, confirmed the fix and docs were both accurate); lint/format/typecheck/unit (150)/full e2e (68, run 2x clean)/rustfmt/clippy/cargo test/build/plan --check all green | Done | 100 | - |
 
 </details>
 <!-- plan:summary:end -->
