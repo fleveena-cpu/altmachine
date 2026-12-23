@@ -71,11 +71,11 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **89%**
+Overall: **90%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 98 | 14/15 |
+| M1 MVP | Done | 100 | 15/15 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | In progress | 40 | 1/4 |
 
@@ -83,11 +83,11 @@ Overall: **89%**
 |---|---|---|---|
 | R-01 Open one SVG or DXF into the Workspace | Done | 100 | T-03, T-04, T-05, T-06, T-14 |
 | R-02 View mode: pan and zoom, plus a 2D dimension toggle | Done | 100 | T-06, T-14 |
-| R-03 Edit mode on the same object's geometry and bounds | In progress | 93 | T-07, T-14, T-19 |
+| R-03 Edit mode on the same object's geometry and bounds | Done | 100 | T-07, T-14, T-19 |
 | R-04 Machine profiles (type, work area, max feed, connection) | Done | 100 | T-08, T-14 |
 | R-05 Plotter process settings | Done | 100 | T-08, T-14 |
 | R-06 Generate G-code with mandatory safety checks | Done | 100 | T-09, T-10, T-14 |
-| R-07 Edit G-code with a toolpath preview | In progress | 92 | T-10, T-14, T-19 |
+| R-07 Edit G-code with a toolpath preview | Done | 100 | T-10, T-14, T-19 |
 | R-08 Send over USB serial or network | Done | 100 | T-11, T-12, T-13, T-14 |
 | R-09 Save G-code for an SD card | Done | 100 | T-11, T-13, T-14 |
 | R-10 Load an image and convert it to vector | Not started | 0 | - |
@@ -114,7 +114,7 @@ Overall: **89%**
 | T-16 | Dark mode | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-17 | Icons, motion and micro-interactions | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-18 | Canvas-first Workspace redesign: settings gear + Send-to-profile drawers | M3 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/33 |
-| T-19 | Fix Edit canvas and toolpath preview rendering as fully blank | M1 | main | In progress | 66 | 2/3 | - | - |
+| T-19 | Fix Edit canvas and toolpath preview rendering as fully blank | M1 | main | Done | 100 | 3/3 | - | - |
 
 <details><summary>T-01 activities</summary>
 
@@ -343,7 +343,7 @@ Overall: **89%**
 |---|---|---|---|
 | T-19.1 Root-cause both bugs; fix EditCanvas.tsx, ToolpathPreview.tsx, edit.module.css | Done | 100 | - |
 | T-19.2 Pixel-content regression tests in edit.spec.ts and gcode.spec.ts | Done | 100 | - |
-| T-19.3 Definition of done verified - evidence: | Not started | 0 | - |
+| T-19.3 Definition of done verified - evidence: both acceptance criteria met: EditCanvas and ToolpathPreview now paint real content (46-110 distinct pixel colours, was 1/transparent), guarded by new pixel-content regression tests in edit.spec.ts and gcode.spec.ts; code-reviewer APPROVED (independently verified the root cause against Paper.js 0.17.0's actual source — confirmed the view.requestUpdate()/requestAnimationFrame race precisely — and confirmed the e2e harness genuinely runs under StrictMode so the regression tests exercise the real bug path); ux-reviewer APPROVED (token/colour usage and contrast correct now that rendering works, screenshots confirmed sensible at both sizes, correctly scoped as a pure bug fix with no SCREENS.md/DESIGN_SYSTEM.md changes needed); lint/format/typecheck/unit (147)/full e2e (66, run 2x clean)/rustfmt/clippy/cargo test/build/plan --check all green | Done | 100 | - |
 
 </details>
 <!-- plan:summary:end -->
@@ -354,6 +354,18 @@ Overall: **89%**
 - Later: more import formats (PDF, AI, EPS), Marlin and Ruida, jogging and homing UI, code signing, auto-update,
   macOS build, translations, opt-in error reporting.
 - Polish ideas found during M1 go here tagged "polish".
+- Bug: `EditCanvas`/`ToolpathPreview`/`WorkspaceCanvas` (Paper.js) never call `scope.remove()`/
+  `scope.view.remove()` in their effect cleanups, so every remount permanently registers a new
+  `PaperScope` and leaves its `View`'s event listeners attached — a real leak (worst for
+  `EditCanvas`, which remounts on every edit commit). Found during T-19's review (code-reviewer),
+  unrelated to T-19's own fix. Needs an explicit `view.remove()` call, since `Project` doesn't
+  cascade that in Paper.js 0.17.0.
+- Bug: several CSS files (`apps/desktop/src/workspace/workspace.css`, `gcode/gcode.css`,
+  `send/send.module.css`, `profiles/ProfilesPanel.module.css`) reference custom properties
+  (`--am-spacing-*`, `--am-type-*`, `--am-color-background-secondary`, etc.) never defined in
+  `packages/ui/src/tokens.css` (real names: `--am-space-*`, `--am-font-size-*`, `--am-color-bg`,
+  `--am-color-text-muted`). Silently falls back to the property's initial value rather than
+  erroring. Found during T-18, pre-existing across several earlier tasks (T-07/T-08/T-10/T-13).
 
 ## Decision log
 
