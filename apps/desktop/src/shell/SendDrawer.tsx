@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, X } from "lucide-react";
 import { Button, EmptyState, IconButton } from "@altmachine/ui";
 import type { Document, MachineProfile, PlotterProcessProfile } from "@altmachine/core";
@@ -31,6 +31,15 @@ export function SendDrawer({
 }: SendDrawerProps) {
   const [step, setStep] = useState<"gcode" | "send">("gcode");
   const [sentGcode, setSentGcode] = useState("");
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Not a modal (the canvas stays usable alongside it), so no focus trap — but a keyboard user
+  // still needs focus to land inside the drawer whenever it becomes the visible one, rather than
+  // staying on the canvas. Keyed on `hidden` rather than mount, since this component is mounted
+  // once and only ever hidden/shown again after that (see the class doc above).
+  useEffect(() => {
+    if (!hidden) closeButtonRef.current?.focus();
+  }, [hidden]);
 
   return (
     <div className="am-drawer" hidden={hidden} aria-label="Send">
@@ -39,7 +48,7 @@ export function SendDrawer({
           <IconButton icon={ArrowLeft} label="Back to G-code" onPress={() => setStep("gcode")} />
         )}
         <h2>Send</h2>
-        <IconButton icon={X} label="Close send" onPress={onClose} />
+        <IconButton ref={closeButtonRef} icon={X} label="Close send" onPress={onClose} />
       </div>
       <div className="am-drawer__body">
         {!machineProfile || !processProfile ? (

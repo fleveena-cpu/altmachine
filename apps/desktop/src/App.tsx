@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Button, IconButton, PageShell } from "@altmachine/ui";
 import { Settings } from "lucide-react";
 import type { Document } from "@altmachine/core";
@@ -22,17 +22,34 @@ export default function App() {
   const [sendDrawerMounted, setSendDrawerMounted] = useState(false);
   const [profilesState, profilesActions] = useProfiles();
 
+  // These drawers aren't modal (the canvas stays usable alongside them), so there's no focus
+  // trap — but a keyboard user still needs focus to land inside the drawer on open and return to
+  // its trigger on close, rather than being left wherever it was on the canvas. Tracked as
+  // "whichever element was actually clicked" rather than a fixed per-drawer ref, since the one
+  // "Send to {profile}" / "Set up profile" button can open either drawer depending on whether a
+  // machine profile exists.
+  const lastTriggerRef = useRef<HTMLElement | null>(null);
+
   const machineProfile =
     profilesState.machineProfiles.find((p) => p.id === profilesState.selectedMachineId) ?? null;
   const processProfile =
     profilesState.plotterProfiles.find((p) => p.id === profilesState.selectedPlotterId) ?? null;
 
-  const openSettings = useCallback(() => setActiveDrawer("settings"), []);
-  const openSend = useCallback(() => {
+  const openSettings = useCallback((e?: { target: Element }) => {
+    // No event when called programmatically (e.g. SendDrawer's own "Go to Settings" guard
+    // action) — leave lastTriggerRef as whatever last opened the current drawer in that case.
+    if (e) lastTriggerRef.current = e.target as HTMLElement;
+    setActiveDrawer("settings");
+  }, []);
+  const openSend = useCallback((e: { target: Element }) => {
+    lastTriggerRef.current = e.target as HTMLElement;
     setSendDrawerMounted(true);
     setActiveDrawer("send");
   }, []);
-  const closeDrawer = useCallback(() => setActiveDrawer(null), []);
+  const closeDrawer = useCallback(() => {
+    setActiveDrawer(null);
+    lastTriggerRef.current?.focus();
+  }, []);
 
   return (
     <PageShell
