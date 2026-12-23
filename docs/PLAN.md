@@ -114,7 +114,7 @@ Overall: **90%**
 | T-16 | Dark mode | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-17 | Icons, motion and micro-interactions | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-18 | Canvas-first Workspace redesign: settings gear + Send-to-profile drawers | M3 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/33 |
-| T-19 | Fix Edit canvas and toolpath preview rendering as fully blank | M1 | main | Done | 100 | 3/3 | - | - |
+| T-19 | Fix Edit canvas and toolpath preview rendering as fully blank | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/34 |
 
 <details><summary>T-01 activities</summary>
 
