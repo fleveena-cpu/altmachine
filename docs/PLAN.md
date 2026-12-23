@@ -71,13 +71,13 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **89%**
+Overall: **90%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
 | M1 MVP | Done | 100 | 14/14 |
 | M2 Features | Not started | 0 | 0/0 |
-| M3 Polish | In progress | 33 | 0/4 |
+| M3 Polish | In progress | 40 | 1/4 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
@@ -113,7 +113,7 @@ Overall: **89%**
 | T-15 | Brand palette, typography and logo | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-16 | Dark mode | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-17 | Icons, motion and micro-interactions | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
-| T-18 | Canvas-first Workspace redesign: settings gear + Send-to-profile drawers | M3 | main | In progress | 83 | 5/6 | - | - |
+| T-18 | Canvas-first Workspace redesign: settings gear + Send-to-profile drawers | M3 | main | Done | 100 | 6/6 | - | - |
 
 <details><summary>T-01 activities</summary>
 
@@ -332,7 +332,7 @@ Overall: **89%**
 | T-18.2 Workspace floating toolbar clusters + toolbarEnd slot | Done | 100 | - |
 | T-18.3 e2e updates (smoke, core-journey) + new mount-safety regression and guard tests | Done | 100 | - |
 | T-18.4 Docs: SCREENS.md, USER_FLOWS.md, ARCHITECTURE.md (D-13) | Done | 100 | - |
-| T-18.5 Definition of done verified - evidence: | Not started | 0 | - |
+| T-18.5 Definition of done verified - evidence: all acceptance criteria met and covered by tests/e2e/core-journey.spec.ts and smoke.spec.ts (canvas-first empty state, no-profile-redirects-to-Settings guard, Send drawer two-step flow, Settings drawer stacking Profiles+Diagnostics, and a mount-safety regression test covering both close and switch-to-Settings mid-stream); code-reviewer APPROVED (traced the mount-safety guarantee through every state transition, verified both CSS fixes, ran e2e independently twice, one nit fixed); ux-reviewer APPROVED (3 rounds: 2 should-fix items on the first — missing focus management and a newly-found pre-existing EditCanvas bug logged for follow-up — then a narrow focus-regression caught and fixed on the second round, final round clean); lint/format/typecheck/unit (147)/full e2e (66, run 2-3x clean per round)/rustfmt/clippy/cargo test (38)/build/plan --check all green | Done | 100 | - |
 
 </details>
 <!-- plan:summary:end -->
