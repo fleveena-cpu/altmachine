@@ -71,6 +71,14 @@ export function ToolpathPreview({ gcode, workArea }: ToolpathPreviewProps) {
       scope.view.scale(0.9);
     }
     scope.view.update();
+
+    // Every re-check/edit remounts this effect on the same canvas, each time creating a new
+    // PaperScope; without disposing the old view, its DOM/window event listeners would leak
+    // indefinitely. `scope.view.remove()` (not `scope.remove()`/`project.remove()`, which cascade
+    // through `_changed()` and can schedule a deferred `requestAnimationFrame` repaint that fires
+    // after a later remount has already drawn, reintroducing the blank-canvas bug under rapid
+    // successive edits) does pure bookkeeping: unregisters listeners, no redraw.
+    return () => scope.view.remove();
   }, [gcode, workArea.width, workArea.height]);
 
   return (
