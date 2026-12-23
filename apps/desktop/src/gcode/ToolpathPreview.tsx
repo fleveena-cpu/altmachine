@@ -25,6 +25,11 @@ export function ToolpathPreview({ gcode, workArea }: ToolpathPreviewProps) {
     if (!canvasRef.current) return;
     const scope = new paper.PaperScope();
     scope.setup(canvasRef.current);
+    // No `scope.project.clear()` in this effect's cleanup: in React StrictMode (dev only), the
+    // effect runs, cleans up, then runs again on the same canvas before the first paint — the
+    // stale first scope's deferred clear repainted the canvas blank *after* the second scope had
+    // already drawn into it, leaving nothing visible. Each new mount already clears its own
+    // (empty) project below, so cleanup doesn't need to.
     scope.project.clear();
 
     const drawColor = tokenColor(scope, "--am-color-primary", 0.2);
@@ -66,8 +71,6 @@ export function ToolpathPreview({ gcode, workArea }: ToolpathPreviewProps) {
       scope.view.scale(0.9);
     }
     scope.view.update();
-
-    return () => scope.project.clear();
   }, [gcode, workArea.width, workArea.height]);
 
   return (

@@ -71,11 +71,11 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **90%**
+Overall: **89%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | Done | 100 | 14/14 |
+| M1 MVP | In progress | 98 | 14/15 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | In progress | 40 | 1/4 |
 
@@ -83,11 +83,11 @@ Overall: **90%**
 |---|---|---|---|
 | R-01 Open one SVG or DXF into the Workspace | Done | 100 | T-03, T-04, T-05, T-06, T-14 |
 | R-02 View mode: pan and zoom, plus a 2D dimension toggle | Done | 100 | T-06, T-14 |
-| R-03 Edit mode on the same object's geometry and bounds | Done | 100 | T-07, T-14 |
+| R-03 Edit mode on the same object's geometry and bounds | In progress | 93 | T-07, T-14, T-19 |
 | R-04 Machine profiles (type, work area, max feed, connection) | Done | 100 | T-08, T-14 |
 | R-05 Plotter process settings | Done | 100 | T-08, T-14 |
 | R-06 Generate G-code with mandatory safety checks | Done | 100 | T-09, T-10, T-14 |
-| R-07 Edit G-code with a toolpath preview | Done | 100 | T-10, T-14 |
+| R-07 Edit G-code with a toolpath preview | In progress | 92 | T-10, T-14, T-19 |
 | R-08 Send over USB serial or network | Done | 100 | T-11, T-12, T-13, T-14 |
 | R-09 Save G-code for an SD card | Done | 100 | T-11, T-13, T-14 |
 | R-10 Load an image and convert it to vector | Not started | 0 | - |
@@ -114,6 +114,7 @@ Overall: **90%**
 | T-16 | Dark mode | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-17 | Icons, motion and micro-interactions | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-18 | Canvas-first Workspace redesign: settings gear + Send-to-profile drawers | M3 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/33 |
+| T-19 | Fix Edit canvas and toolpath preview rendering as fully blank | M1 | main | In progress | 66 | 2/3 | - | - |
 
 <details><summary>T-01 activities</summary>
 
@@ -335,6 +336,16 @@ Overall: **90%**
 | T-18.5 Definition of done verified - evidence: all acceptance criteria met and covered by tests/e2e/core-journey.spec.ts and smoke.spec.ts (canvas-first empty state, no-profile-redirects-to-Settings guard, Send drawer two-step flow, Settings drawer stacking Profiles+Diagnostics, and a mount-safety regression test covering both close and switch-to-Settings mid-stream); code-reviewer APPROVED (traced the mount-safety guarantee through every state transition, verified both CSS fixes, ran e2e independently twice, one nit fixed); ux-reviewer APPROVED (3 rounds: 2 should-fix items on the first — missing focus management and a newly-found pre-existing EditCanvas bug logged for follow-up — then a narrow focus-regression caught and fixed on the second round, final round clean); lint/format/typecheck/unit (147)/full e2e (66, run 2-3x clean per round)/rustfmt/clippy/cargo test (38)/build/plan --check all green | Done | 100 | - |
 
 </details>
+
+<details><summary>T-19 activities</summary>
+
+| Activity | Status | % | Steps |
+|---|---|---|---|
+| T-19.1 Root-cause both bugs; fix EditCanvas.tsx, ToolpathPreview.tsx, edit.module.css | Done | 100 | - |
+| T-19.2 Pixel-content regression tests in edit.spec.ts and gcode.spec.ts | Done | 100 | - |
+| T-19.3 Definition of done verified - evidence: | Not started | 0 | - |
+
+</details>
 <!-- plan:summary:end -->
 
 ## Backlog
@@ -373,6 +384,7 @@ Overall: **90%**
 | 2026-12-20 | T-13 started; D-12 recorded (tauri-plugin-dialog for native Save-for-SD, dialog:allow-save capability only) |
 | 2026-12-21 | T-14 scope added: T-14.0, wiring S-02..S-04 into Workspace's side-panel tabs (owner-approved; they had been built standalone in T-08/T-10/T-13 but never composed per SCREENS.md) |
 | 2026-12-21 | T-18 added under M3 (owner request, direct conversation, not /next): replaces T-14's always-visible Tabs side panel with a canvas-first layout and two on-demand drawers; D-13 recorded |
+| 2026-12-23 | T-19 added under M1 (owner request, direct conversation, not /next): fixes R-03/R-07's Edit canvas and toolpath preview silently rendering fully blank since T-07/T-10 (a Paper.js effect-cleanup race under React StrictMode), found while verifying T-18 |
 
 ## Open questions
 

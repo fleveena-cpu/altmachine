@@ -68,6 +68,11 @@ export function EditCanvas({
     const canvas = canvasRef.current;
     const scope = new paper.PaperScope();
     scope.setup(canvas);
+    // No `scope.project.clear()` in this effect's cleanup below: in React StrictMode (dev only),
+    // the effect runs, cleans up, then runs again on the same canvas before the first paint — the
+    // stale first scope's deferred clear repainted the canvas blank *after* the second scope had
+    // already drawn into it, leaving nothing visible. Each new mount already clears its own
+    // (empty) project here, so cleanup doesn't need to.
     scope.project.clear();
 
     // Derive stroke colours from design tokens so the canvas tracks the palette.
@@ -133,7 +138,6 @@ export function EditCanvas({
         zoom: scope.view.zoom,
       };
       scope.view.onMouseDown = null;
-      scope.project.clear();
     };
   }, [document, selectedIds, onSelect, onClearSelection]);
 
