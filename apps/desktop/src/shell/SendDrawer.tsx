@@ -58,7 +58,12 @@ export function SendDrawer({
             title="No profile yet"
             body="Generating and sending G-code needs a machine and a process profile."
             action={
-              <Button variant="primary" onPress={onOpenSettings}>
+              // Called with no argument deliberately: this button lives inside SendDrawer, so if
+              // openSettings captured its PressEvent target as the focus-return trigger, closing
+              // Settings would try to refocus a button that's now hidden (SendDrawer is no longer
+              // the active drawer) — a silent no-op that drops focus. Calling with zero args
+              // leaves App.tsx's lastTriggerRef pointing at whatever opened Send instead.
+              <Button variant="primary" onPress={() => onOpenSettings()}>
                 Go to Settings
               </Button>
             }
