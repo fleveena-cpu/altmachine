@@ -3,8 +3,8 @@
   flex-direction: column;
   height: 100%;
   overflow-y: auto;
-  padding: var(--am-spacing-md);
-  gap: var(--am-spacing-md);
+  padding: var(--am-space-4);
+  gap: var(--am-space-4);
 }
 
 .guidedFlow {
@@ -12,7 +12,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--am-spacing-md);
+  gap: var(--am-space-4);
   min-height: 300px;
   text-align: center;
 }
@@ -25,15 +25,15 @@
 
 .guidedFlow p {
   max-width: 400px;
-  color: var(--am-color-text-secondary);
+  color: var(--am-color-text-muted);
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--am-spacing-sm);
-  margin-bottom: var(--am-spacing-md);
+  gap: var(--am-space-2);
+  margin-bottom: var(--am-space-4);
 }
 
 .header h2 {
@@ -44,21 +44,21 @@
 .machineList {
   display: flex;
   flex-direction: column;
-  gap: var(--am-spacing-sm);
+  gap: var(--am-space-2);
 }
 
 .machineItem {
-  padding: var(--am-spacing-md);
+  padding: var(--am-space-4);
   border: 1px solid var(--am-color-border);
-  border-radius: var(--am-border-radius-sm);
+  border-radius: var(--am-radius-sm);
   background-color: var(--am-color-surface);
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .machineItem:hover {
-  border-color: var(--am-color-border-active);
-  background-color: var(--am-color-surface-hover);
+  border-color: var(--am-color-primary);
+  background-color: var(--am-color-bg);
 }
 
 .machineItem:focus {
@@ -75,8 +75,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--am-spacing-sm);
-  margin-bottom: var(--am-spacing-sm);
+  gap: var(--am-space-2);
+  margin-bottom: var(--am-space-2);
 }
 
 .profileHeader h3 {
@@ -103,7 +103,7 @@
 }
 
 .selectName[aria-pressed="true"] {
-  font-weight: 600;
+  font-weight: var(--am-font-weight-bold);
   color: var(--am-color-primary);
 }
 
@@ -112,32 +112,32 @@
   font-size: var(--am-font-size-xs);
   padding: 2px 8px;
   border-radius: 4px;
-  background-color: var(--am-color-background);
-  color: var(--am-color-text-secondary);
+  background-color: var(--am-color-bg);
+  color: var(--am-color-text-muted);
 }
 
 .details {
   font-size: var(--am-font-size-xs);
-  color: var(--am-color-text-secondary);
-  margin: var(--am-spacing-sm) 0;
+  color: var(--am-color-text-muted);
+  margin: var(--am-space-2) 0;
 }
 
 .actions {
   display: flex;
-  gap: var(--am-spacing-xs);
-  margin-top: var(--am-spacing-sm);
+  gap: var(--am-space-1);
+  margin-top: var(--am-space-2);
 }
 
 .plotterList {
   display: flex;
   flex-direction: column;
-  gap: var(--am-spacing-sm);
+  gap: var(--am-space-2);
 }
 
 .plotterItem {
-  padding: var(--am-spacing-md);
+  padding: var(--am-space-4);
   border: 1px solid var(--am-color-border);
-  border-radius: var(--am-border-radius-sm);
+  border-radius: var(--am-radius-sm);
   background-color: var(--am-color-surface);
 }
 
@@ -148,30 +148,30 @@
 
 .empty {
   text-align: center;
-  color: var(--am-color-text-secondary);
-  padding: var(--am-spacing-md);
+  color: var(--am-color-text-muted);
+  padding: var(--am-space-4);
   font-size: var(--am-font-size-xs);
 }
 
 .section {
-  margin-top: var(--am-spacing-lg);
+  margin-top: var(--am-space-6);
 }
 
 .section h3 {
   font-size: var(--am-font-size-sm);
-  margin: 0 0 var(--am-spacing-md) 0;
+  margin: 0 0 var(--am-space-4) 0;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--am-spacing-md);
+  gap: var(--am-space-4);
 }
 
 .formGroup {
   display: flex;
   flex-direction: column;
-  gap: var(--am-spacing-xs);
+  gap: var(--am-space-1);
 }
 
 .formGroup label {
@@ -181,9 +181,9 @@
 
 .formGroup input,
 .formGroup select {
-  padding: var(--am-spacing-xs);
+  padding: var(--am-space-1);
   border: 1px solid var(--am-color-border);
-  border-radius: var(--am-border-radius-sm);
+  border-radius: var(--am-radius-sm);
   font-size: var(--am-font-size-sm);
   background-color: var(--am-color-surface);
   color: var(--am-color-text);
@@ -193,92 +193,36 @@
 .formGroup select:focus {
   outline: none;
   border-color: var(--am-color-focus);
-  box-shadow: 0 0 0 2px var(--am-color-focus-ring);
+  box-shadow: 0 0 0 2px var(--am-color-focus);
 }
 
 .formGroup input[aria-invalid="true"],
 .formGroup select[aria-invalid="true"] {
-  border-color: var(--am-color-error);
+  border-color: var(--am-color-danger);
 }
 
 .error {
   font-size: var(--am-font-size-xs);
-  color: var(--am-color-error);
+  color: var(--am-color-danger);
 }
 
 .formRow {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--am-spacing-md);
+  gap: var(--am-space-4);
 }
 
 .formActions {
   display: flex;
-  gap: var(--am-spacing-sm);
-  margin-top: var(--am-spacing-md);
-}
-
-.primaryButton,
-.secondaryButton,
-.iconButton,
-.backButton {
-  padding: var(--am-spacing-xs) var(--am-spacing-md);
-  border: none;
-  border-radius: var(--am-border-radius-sm);
-  font-size: var(--am-font-size-xs);
-  font-weight: var(--am-font-weight-medium);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.primaryButton {
-  background-color: var(--am-color-primary);
-  color: white;
-}
-
-.primaryButton:hover:not(:disabled) {
-  background-color: var(--am-color-primary-hover);
-}
-
-.primaryButton:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.secondaryButton {
-  background-color: var(--am-color-surface);
-  border: 1px solid var(--am-color-border);
-  color: var(--am-color-text);
-}
-
-.secondaryButton:hover:not(:disabled) {
-  background-color: var(--am-color-surface-hover);
-}
-
-.secondaryButton:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.iconButton {
-  padding: 2px 8px;
-  min-width: 32px;
-  background-color: transparent;
-  border: 1px solid var(--am-color-border);
-  color: var(--am-color-text-secondary);
-  font-size: var(--am-font-size-sm);
-}
-
-.iconButton:hover {
-  background-color: var(--am-color-surface-hover);
-  border-color: var(--am-color-border-active);
+  gap: var(--am-space-2);
+  margin-top: var(--am-space-4);
 }
 
 .backButton {
   background-color: transparent;
   border: none;
-  padding: var(--am-spacing-xs);
-  margin-bottom: var(--am-spacing-md);
+  padding: var(--am-space-1);
+  margin-bottom: var(--am-space-4);
   color: var(--am-color-primary);
 }
 

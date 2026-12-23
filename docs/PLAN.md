@@ -71,11 +71,11 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **91%**
+Overall: **90%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | Done | 100 | 16/16 |
+| M1 MVP | In progress | 98 | 16/17 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | In progress | 40 | 1/4 |
 
@@ -116,6 +116,7 @@ Overall: **91%**
 | T-18 | Canvas-first Workspace redesign: settings gear + Send-to-profile drawers | M3 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/33 |
 | T-19 | Fix Edit canvas and toolpath preview rendering as fully blank | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/34 |
 | T-20 | Fix PaperScope/View leak across all three canvas components | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/35 |
+| T-21 | Fix undefined CSS custom properties across five stylesheets | M1 | main | In progress | 66 | 2/3 | - | - |
 
 <details><summary>T-01 activities</summary>
 
@@ -357,6 +358,16 @@ Overall: **91%**
 | T-20.3 Definition of done verified - evidence: all acceptance criteria met: `scope.remove()` in all three canvases' cleanups, verified safe by reading Paper.js 0.17.0's source directly (`Project` extends `PaperScopeItem`, whose `remove()` has no redraw side effect); guarded by a render-correctness e2e test and a dependency-free unit test against Paper.js's own registry (not DOM-observable, so not Playwright-testable); code-reviewer APPROVED (2 rounds: round 1 caught a wrong source trace that left a worse residual leak and asked for registry-level test coverage, both corrected; round 2 independently re-traced the source, re-ran the full test suite, confirmed the fix and docs were both accurate); lint/format/typecheck/unit (150)/full e2e (68, run 2x clean)/rustfmt/clippy/cargo test/build/plan --check all green | Done | 100 | - |
 
 </details>
+
+<details><summary>T-21 activities</summary>
+
+| Activity | Status | % | Steps |
+|---|---|---|---|
+| T-21.1 Add missing tokens to tokens.css; rename all undefined references to real tokens | Done | 100 | - |
+| T-21.2 Remove dead CSS (ProfilesPanel.module.css) found while fixing it | Done | 100 | - |
+| T-21.3 Definition of done verified - evidence: | Not started | 0 | - |
+
+</details>
 <!-- plan:summary:end -->
 
 ## Backlog
@@ -371,12 +382,6 @@ Overall: **91%**
   short of leaving and re-entering Edit mode. Found during T-20 while stress-testing the PaperScope
   leak fix (ruled out as the leak's cause: shrinking never reproduces it, only growing past the
   fixed view). A real, pre-existing UX gap, not fixed in T-20.
-- Bug: several CSS files (`apps/desktop/src/workspace/workspace.css`, `gcode/gcode.css`,
-  `send/send.module.css`, `profiles/ProfilesPanel.module.css`) reference custom properties
-  (`--am-spacing-*`, `--am-type-*`, `--am-color-background-secondary`, etc.) never defined in
-  `packages/ui/src/tokens.css` (real names: `--am-space-*`, `--am-font-size-*`, `--am-color-bg`,
-  `--am-color-text-muted`). Silently falls back to the property's initial value rather than
-  erroring. Found during T-18, pre-existing across several earlier tasks (T-07/T-08/T-10/T-13).
 
 ## Decision log
 
@@ -409,6 +414,7 @@ Overall: **91%**
 | 2026-12-21 | T-18 added under M3 (owner request, direct conversation, not /next): replaces T-14's always-visible Tabs side panel with a canvas-first layout and two on-demand drawers; D-13 recorded |
 | 2026-12-23 | T-19 added under M1 (owner request, direct conversation, not /next): fixes R-03/R-07's Edit canvas and toolpath preview silently rendering fully blank since T-07/T-10 (a Paper.js effect-cleanup race under React StrictMode), found while verifying T-18 |
 | 2026-12-23 | T-20 added under M1 (owner request, direct conversation, not /next): fixes a PaperScope leak across all three canvas components found during T-19's review, with `scope.remove()` in each effect cleanup, verified by both a render-correctness e2e test and a dependency-free unit test against Paper.js's own registry |
+| 2026-12-24 | T-21 added under M1 (owner request, direct conversation, not /next): fixes 19 undefined CSS custom properties across 5 files found during T-18/T-19, adding 4 new tokens for real missing design intent (hover/selected states, font weights) and renaming the rest to real tokens; also removes dead CSS found while fixing it |
 
 ## Open questions
 

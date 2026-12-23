@@ -18,14 +18,19 @@
   --am-color-focus: #0b57d0;
   --am-color-overlay: rgb(10 12 16 / 0.55);
   --am-color-disabled-surface: #e9ebee;
+  --am-color-primary-hover: #184c99;
+  --am-color-surface-selected: #e8f0fc;
 
   /* type */
   --am-font-family: system-ui, "Segoe UI", Ubuntu, "Noto Sans", sans-serif;
   --am-font-mono: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+  --am-font-size-xs: 0.75rem;
   --am-font-size-sm: 0.8125rem;
   --am-font-size-md: 0.9375rem;
   --am-font-size-lg: 1.125rem;
   --am-font-size-xl: 1.5rem;
+  --am-font-weight-medium: 500;
+  --am-font-weight-bold: 600;
   --am-line-height: 1.45;
 
   /* spacing, radius, shadow */
