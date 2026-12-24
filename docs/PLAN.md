@@ -71,13 +71,13 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **92%**
+Overall: **94%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
 | M1 MVP | Done | 100 | 17/17 |
 | M2 Features | Done | 100 | 2/2 |
-| M3 Polish | In progress | 40 | 1/4 |
+| M3 Polish | In progress | 60 | 2/4 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
@@ -111,7 +111,7 @@ Overall: **92%**
 | T-13 | Send panel: connect, progress, hold/stop, alarms, Linux dialout hint, Save for SD | M1 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/29 |
 | T-14 | Core-journey e2e: open SVG to send to mocked GRBL, with axe and screenshots | M1 | main (test-writer) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/32 |
 | T-15 | Brand palette, typography and logo | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
-| T-16 | Dark mode | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
+| T-16 | Dark mode | M3 | main (ux-reviewer) | Done | 100 | 3/3 | - | - |
 | T-17 | Icons, motion and micro-interactions | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-18 | Canvas-first Workspace redesign: settings gear + Send-to-profile drawers | M3 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/33 |
 | T-19 | Fix Edit canvas and toolpath preview rendering as fully blank | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/34 |
@@ -312,9 +312,9 @@ Overall: **92%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-16.1 Dark token set | Not started | 0 | - |
-| T-16.2 Theme switch following the OS | Not started | 0 | - |
-| T-16.3 Definition of done verified - evidence: | Not started | 0 | - |
+| T-16.1 Dark token set | Done | 100 | - |
+| T-16.2 Theme switch following the OS | Done | 100 | - |
+| T-16.3 Definition of done verified - evidence: dark tokens applied and verified via computed style; axe clean on the gallery and empty workspace at both desktop-1366 and desktop-1920 with colorScheme "dark" emulated; full e2e suite (76 tests both viewports) still passes unchanged in light mode (the media query is a pure additive override). ux-reviewer approved with 2 should-fix items, both applied: brighter border (#565e67, was #4b535b) for 3:1 non-text contrast against the dark surface, and a lighter disabled-surface (#2a3038, was #21262d) so disabled controls stay visually distinct from enabled ones. code-reviewer APPROVED (confirmed all 14 light-mode colour-role tokens are overridden with none falling through, correct cascade ordering, no regression to the light-mode default path). lint/format/typecheck/unit (183)/plan --check all green | Done | 100 | - |
 
 </details>
 
@@ -451,6 +451,7 @@ Overall: **92%**
 | 2026-12-24 | D-14 recorded: M2 tracer licence resolved as imagetracerjs (owner decision), unblocking R-10's open question; R-10 itself stays a future task |
 | 2026-12-24 | T-22 added under M2 (owner approved starting M2, direct conversation): R-11 split into T-22 (laser G-code generation) and a future CNC task, kept as separate PRs per machine-type dialect |
 | 2026-12-24 | T-23 added under M2 (owner said "continue" after T-22 merged, direct conversation): completes R-11 with CNC G-code generation (spindle on once for the whole job, Z retract/plunge toggled per move instead of the spindle) |
+| 2026-12-24 | T-16 (dark mode) started under M3 (owner said "start on M3", chose to skip T-15 for now since no brand assets exist yet); D-15 recorded (OS-driven `prefers-color-scheme` media query, no in-app toggle) |
 
 ## Open questions
 
