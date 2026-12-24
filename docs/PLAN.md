@@ -71,11 +71,11 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **90%**
+Overall: **91%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
-| M1 MVP | In progress | 98 | 16/17 |
+| M1 MVP | Done | 100 | 17/17 |
 | M2 Features | Not started | 0 | 0/0 |
 | M3 Polish | In progress | 40 | 1/4 |
 
@@ -116,7 +116,7 @@ Overall: **90%**
 | T-18 | Canvas-first Workspace redesign: settings gear + Send-to-profile drawers | M3 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/33 |
 | T-19 | Fix Edit canvas and toolpath preview rendering as fully blank | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/34 |
 | T-20 | Fix PaperScope/View leak across all three canvas components | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/35 |
-| T-21 | Fix undefined CSS custom properties across five stylesheets | M1 | main | In progress | 66 | 2/3 | - | - |
+| T-21 | Fix undefined CSS custom properties across five stylesheets | M1 | main | Done | 100 | 3/3 | - | - |
 
 <details><summary>T-01 activities</summary>
 
@@ -365,7 +365,7 @@ Overall: **90%**
 |---|---|---|---|
 | T-21.1 Add missing tokens to tokens.css; rename all undefined references to real tokens | Done | 100 | - |
 | T-21.2 Remove dead CSS (ProfilesPanel.module.css) found while fixing it | Done | 100 | - |
-| T-21.3 Definition of done verified - evidence: | Not started | 0 | - |
+| T-21.3 Definition of done verified - evidence: all acceptance criteria met: zero undefined `var(--am-*)` references remain anywhere (code-reviewer's own repo-wide scan), and zero defined-but-unused tokens remain either after dropping the dead `--am-color-primary-hover`; code-reviewer APPROVED (2 rounds: round 1 request-changes on a stale doc claim about that same dead token, fixed; confirmed renames are sound 1:1 equivalents, new token values match existing patterns, dead-code removal is complete, zero `.ts`/`.tsx` touched); ux-reviewer APPROVED (contrast on the new selected-state background verified AA, confirmed the selection state was already non-colour-only before this fix, screenshots checked at both sizes, 2 should-fix items on first round both resolved); lint/format/typecheck/unit (150)/full e2e (68, run 2x clean)/rustfmt/clippy/cargo test/build/plan --check all green | Done | 100 | - |
 
 </details>
 <!-- plan:summary:end -->
