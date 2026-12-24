@@ -61,6 +61,23 @@ pub struct PlotterProcessProfile {
     pub travel_feed: f64,
 }
 
+/// Laser process profile: cut power and feed settings (R-11).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LaserProcessProfile {
+    pub id: String,
+    #[serde(rename = "machineProfileId")]
+    pub machine_profile_id: String,
+    pub name: String,
+    #[serde(rename = "cutPower")]
+    pub cut_power: f64, // 0-100%
+    #[serde(rename = "cutFeed")]
+    pub cut_feed: f64,
+    #[serde(rename = "travelFeed")]
+    pub travel_feed: f64,
+    #[serde(rename = "dwellMs")]
+    pub dwell_ms: i32,
+}
+
 /// Profile validation error.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProfileValidationError {
@@ -132,6 +149,37 @@ pub fn list_plotter_profiles(machine_id: String) -> Result<Vec<PlotterProcessPro
     Ok(profiles)
 }
 
+/// List all laser process profiles for a given machine profile.
+#[tauri::command]
+pub fn list_laser_profiles(machine_id: String) -> Result<Vec<LaserProcessProfile>, String> {
+    let dir = profiles_dir();
+    if !dir.exists() {
+        return Ok(Vec::new());
+    }
+
+    let mut profiles = Vec::new();
+    for entry in fs::read_dir(&dir).map_err(|e| format!("Failed to read profiles dir: {}", e))? {
+        let entry = entry.map_err(|e| format!("Failed to read entry: {}", e))?;
+        let path = entry.path();
+        if path.extension().is_some_and(|ext| ext == "json")
+            && path
+                .file_stem()
+                .is_some_and(|stem| stem.to_string_lossy().starts_with("laser-process-"))
+            && let Ok(content) = fs::read_to_string(&path)
+        {
+            match serde_json::from_str::<LaserProcessProfile>(&content) {
+                Ok(profile) => {
+                    if profile.machine_profile_id == machine_id {
+                        profiles.push(profile);
+                    }
+                }
+                Err(e) => tracing::warn!("Failed to parse profile {}: {}", path.display(), e),
+            }
+        }
+    }
+    Ok(profiles)
+}
+
 /// Save a machine profile.
 #[tauri::command]
 pub fn save_machine_profile(profile: MachineProfile) -> Result<MachineProfile, String> {
@@ -166,6 +214,22 @@ pub fn save_plotter_profile(
     Ok(profile)
 }
 
+/// Save a laser process profile.
+#[tauri::command]
+pub fn save_laser_profile(profile: LaserProcessProfile) -> Result<LaserProcessProfile, String> {
+    validate_laser_profile_internal(&profile)?;
+
+    let dir = profiles_dir();
+    fs::create_dir_all(&dir).map_err(|e| format!("Failed to create profiles dir: {}", e))?;
+
+    let path = dir.join(format!("laser-process-{}.json", profile.id));
+    let json = serde_json::to_string_pretty(&profile)
+        .map_err(|e| format!("Failed to serialize profile: {}", e))?;
+    fs::write(&path, json).map_err(|e| format!("Failed to write profile: {}", e))?;
+
+    Ok(profile)
+}
+
 /// Delete a machine profile.
 #[tauri::command]
 pub fn delete_machine_profile(profile_id: String) -> Result<(), String> {
@@ -184,6 +248,18 @@ pub fn delete_plotter_profile(profile_id: String) -> Result<(), String> {
     validate_profile_id(&profile_id)?;
     let dir = profiles_dir();
     let path = dir.join(format!("process-{}.json", profile_id));
+    if path.exists() {
+        fs::remove_file(&path).map_err(|e| format!("Failed to delete profile: {}", e))?;
+    }
+    Ok(())
+}
+
+/// Delete a laser process profile.
+#[tauri::command]
+pub fn delete_laser_profile(profile_id: String) -> Result<(), String> {
+    validate_profile_id(&profile_id)?;
+    let dir = profiles_dir();
+    let path = dir.join(format!("laser-process-{}.json", profile_id));
     if path.exists() {
         fs::remove_file(&path).map_err(|e| format!("Failed to delete profile: {}", e))?;
     }
@@ -314,6 +390,60 @@ pub fn validate_plotter_profile(profile: PlotterProcessProfile) -> Result<(), St
     validate_plotter_profile_internal(&profile)
 }
 
+fn validate_laser_profile_internal(profile: &LaserProcessProfile) -> Result<(), String> {
+    // Validate ID format first (security-critical)
+    validate_profile_id(&profile.id)?;
+
+    let mut errors = Vec::new();
+
+    if profile.name.trim().is_empty() {
+        errors.push(ProfileValidationError {
+            field: "name".to_string(),
+            message: "Profile name is required".to_string(),
+        });
+    }
+
+    if profile.cut_power <= 0.0 || profile.cut_power > 100.0 {
+        errors.push(ProfileValidationError {
+            field: "cutPower".to_string(),
+            message: "Cut power must be between 0 and 100%".to_string(),
+        });
+    }
+
+    if profile.cut_feed <= 0.0 {
+        errors.push(ProfileValidationError {
+            field: "cutFeed".to_string(),
+            message: "Cut feed must be positive".to_string(),
+        });
+    }
+
+    if profile.travel_feed <= 0.0 {
+        errors.push(ProfileValidationError {
+            field: "travelFeed".to_string(),
+            message: "Travel feed must be positive".to_string(),
+        });
+    }
+
+    if profile.dwell_ms < 0 {
+        errors.push(ProfileValidationError {
+            field: "dwellMs".to_string(),
+            message: "Dwell must not be negative".to_string(),
+        });
+    }
+
+    if !errors.is_empty() {
+        return Err(serde_json::to_string(&errors).unwrap_or_default());
+    }
+
+    Ok(())
+}
+
+/// Validate a laser process profile and return errors.
+#[tauri::command]
+pub fn validate_laser_profile(profile: LaserProcessProfile) -> Result<(), String> {
+    validate_laser_profile_internal(&profile)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -378,6 +508,53 @@ mod tests {
         };
 
         let result = validate_plotter_profile_internal(&profile);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_validate_laser_profile_valid() {
+        let profile = LaserProcessProfile {
+            id: "p1".to_string(),
+            machine_profile_id: "m1".to_string(),
+            name: "Test".to_string(),
+            cut_power: 50.0,
+            cut_feed: 100.0,
+            travel_feed: 500.0,
+            dwell_ms: 0,
+        };
+
+        assert!(validate_laser_profile_internal(&profile).is_ok());
+    }
+
+    #[test]
+    fn test_validate_laser_profile_power_out_of_range() {
+        let profile = LaserProcessProfile {
+            id: "p1".to_string(),
+            machine_profile_id: "m1".to_string(),
+            name: "Test".to_string(),
+            cut_power: 150.0, // Invalid
+            cut_feed: 100.0,
+            travel_feed: 500.0,
+            dwell_ms: 0,
+        };
+
+        let result = validate_laser_profile_internal(&profile);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_validate_laser_profile_zero_feed() {
+        let profile = LaserProcessProfile {
+            id: "p1".to_string(),
+            machine_profile_id: "m1".to_string(),
+            name: "Test".to_string(),
+            cut_power: 50.0,
+            cut_feed: 0.0, // Invalid
+            travel_feed: 500.0,
+            dwell_ms: 0,
+        };
+
+        let result = validate_laser_profile_internal(&profile);
         assert!(result.is_err());
     }
 

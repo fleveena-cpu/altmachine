@@ -32,8 +32,13 @@ export default function App() {
 
   const machineProfile =
     profilesState.machineProfiles.find((p) => p.id === profilesState.selectedMachineId) ?? null;
+  // The process profile list to read from depends on the selected machine's type (R-11): each
+  // machine type has its own process-profile shape and dialect.
   const processProfile =
-    profilesState.plotterProfiles.find((p) => p.id === profilesState.selectedPlotterId) ?? null;
+    machineProfile?.type === "laser"
+      ? (profilesState.laserProfiles.find((p) => p.id === profilesState.selectedLaserId) ?? null)
+      : (profilesState.plotterProfiles.find((p) => p.id === profilesState.selectedPlotterId) ??
+        null);
 
   const openSettings = useCallback((e?: { target: Element }) => {
     // No event when called programmatically (e.g. SendDrawer's own "Go to Settings" guard

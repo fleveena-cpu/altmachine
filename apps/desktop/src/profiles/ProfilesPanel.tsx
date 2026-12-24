@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { Copy, Pencil, Trash2 } from "lucide-react";
 import { AmDialog, Button, IconButton } from "@altmachine/ui";
-import type { MachineProfile, PlotterProcessProfile } from "@altmachine/core";
+import type { LaserProcessProfile, MachineProfile, PlotterProcessProfile } from "@altmachine/core";
 import type { UseProfilesActions, UseProfilesState } from "./useProfiles";
 import { MachineProfileForm } from "./MachineProfileForm";
 import { PlotterProfileForm } from "./PlotterProfileForm";
+import { LaserProfileForm } from "./LaserProfileForm";
 import styles from "./ProfilesPanel.module.css";
 
-type ViewMode = "list" | "edit-machine" | "edit-plotter";
+type ViewMode = "list" | "edit-machine" | "edit-plotter" | "edit-laser";
 
-type PendingDelete = { kind: "machine" | "plotter"; id: string };
+type PendingDelete = { kind: "machine" | "plotter" | "laser"; id: string };
 
 export interface ProfilesPanelProps {
   state: UseProfilesState;
@@ -20,13 +21,18 @@ export interface ProfilesPanelProps {
 export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [editingMachineProfile, setEditingMachineProfile] = useState<MachineProfile | null>(null);
+  const [isNewMachineProfile, setIsNewMachineProfile] = useState(false);
   const [editingPlotterProfile, setEditingPlotterProfile] = useState<PlotterProcessProfile | null>(
     null,
   );
+  const [editingLaserProfile, setEditingLaserProfile] = useState<LaserProcessProfile | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
+
+  const selectedMachine =
+    state.machineProfiles.find((m) => m.id === state.selectedMachineId) ?? null;
 
   const handleNewMachineProfile = () => {
     setEditingMachineProfile({
@@ -38,11 +44,13 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
       maxFeed: 1000,
       connection: { type: "serial", port: "COM1", baudRate: 115200 },
     });
+    setIsNewMachineProfile(true);
     setViewMode("edit-machine");
   };
 
   const handleEditMachineProfile = (profile: MachineProfile) => {
     setEditingMachineProfile(profile);
+    setIsNewMachineProfile(false);
     setViewMode("edit-machine");
   };
 
@@ -54,6 +62,7 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
 
   const handleDuplicateMachineProfile = (profile: MachineProfile) => {
     setEditingMachineProfile({ ...profile, id: newId("machine"), name: `${profile.name} (copy)` });
+    setIsNewMachineProfile(true);
     setViewMode("edit-machine");
   };
 
@@ -89,14 +98,47 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
     setViewMode("edit-plotter");
   };
 
+  const handleNewLaserProfile = () => {
+    if (!state.selectedMachineId) return;
+    setEditingLaserProfile({
+      processType: "laser",
+      id: newId("process"),
+      machineProfileId: state.selectedMachineId,
+      name: "",
+      cutPower: 50,
+      cutFeed: 500,
+      travelFeed: 1500,
+      dwellMs: 0,
+    });
+    setViewMode("edit-laser");
+  };
+
+  const handleEditLaserProfile = (profile: LaserProcessProfile) => {
+    setEditingLaserProfile(profile);
+    setViewMode("edit-laser");
+  };
+
+  const handleSaveLaserProfile = async (profile: LaserProcessProfile) => {
+    await actions.saveLaserProfile(profile);
+    setViewMode("list");
+    setEditingLaserProfile(null);
+  };
+
+  const handleDuplicateLaserProfile = (profile: LaserProcessProfile) => {
+    setEditingLaserProfile({ ...profile, id: newId("process"), name: `${profile.name} (copy)` });
+    setViewMode("edit-laser");
+  };
+
   const confirmDelete = async () => {
     if (!pendingDelete) return;
     setActionError(null);
     try {
       if (pendingDelete.kind === "machine") {
         await actions.deleteMachineProfile(pendingDelete.id);
-      } else {
+      } else if (pendingDelete.kind === "plotter") {
         await actions.deletePlotterProfile(pendingDelete.id);
+      } else {
+        await actions.deleteLaserProfile(pendingDelete.id);
       }
       setPendingDelete(null);
     } catch (e) {
@@ -149,6 +191,7 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
         </Button>
         <MachineProfileForm
           profile={editingMachineProfile}
+          isNew={isNewMachineProfile}
           onSave={handleSaveMachineProfile}
           onCancel={back}
           validate={actions.validateMachineProfile}
@@ -172,6 +215,26 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
           onSave={handleSavePlotterProfile}
           onCancel={back}
           validate={actions.validatePlotterProfile}
+        />
+      </div>
+    );
+  }
+
+  if (viewMode === "edit-laser" && editingLaserProfile) {
+    const back = () => {
+      setViewMode("list");
+      setEditingLaserProfile(null);
+    };
+    return (
+      <div className={styles.panel}>
+        <Button className={styles.backButton} onPress={back}>
+          ← Back
+        </Button>
+        <LaserProfileForm
+          profile={editingLaserProfile}
+          onSave={handleSaveLaserProfile}
+          onCancel={back}
+          validate={actions.validateLaserProfile}
         />
       </div>
     );
@@ -240,7 +303,7 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
         ))}
       </div>
 
-      {state.selectedMachineId && (
+      {state.selectedMachineId && selectedMachine?.type === "plotter" && (
         <div className={styles.section}>
           <div className={styles.header}>
             <h2>Plotter Profiles</h2>
@@ -292,6 +355,67 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
                       icon={Trash2}
                       label="Delete plotter profile"
                       onPress={() => setPendingDelete({ kind: "plotter", id: profile.id })}
+                    />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {state.selectedMachineId && selectedMachine?.type === "laser" && (
+        <div className={styles.section}>
+          <div className={styles.header}>
+            <h2>Laser Profiles</h2>
+            <Button variant="primary" onPress={handleNewLaserProfile}>
+              + New Process
+            </Button>
+          </div>
+
+          <div className={styles.plotterList}>
+            {state.laserProfiles.length === 0 ? (
+              <p className={styles.empty}>No laser profiles yet. Create one to get started.</p>
+            ) : (
+              state.laserProfiles.map((profile) => (
+                <div
+                  key={profile.id}
+                  className={`${styles.plotterItem} ${
+                    state.selectedLaserId === profile.id ? styles.selected : ""
+                  }`}
+                >
+                  <div className={styles.profileHeader}>
+                    <h3>
+                      <button
+                        type="button"
+                        className={styles.selectName}
+                        aria-pressed={state.selectedLaserId === profile.id}
+                        onClick={() => actions.selectLaser(profile.id)}
+                      >
+                        {profile.name}
+                      </button>
+                    </h3>
+                    <span className={styles.penControl}>{profile.cutPower}%</span>
+                  </div>
+                  <p className={styles.details}>
+                    Cut: {profile.cutFeed} mm/min | Travel: {profile.travelFeed} mm/min | Dwell:{" "}
+                    {profile.dwellMs}ms
+                  </p>
+                  <div className={styles.actions}>
+                    <IconButton
+                      icon={Pencil}
+                      label="Edit laser profile"
+                      onPress={() => handleEditLaserProfile(profile)}
+                    />
+                    <IconButton
+                      icon={Copy}
+                      label="Duplicate laser profile"
+                      onPress={() => handleDuplicateLaserProfile(profile)}
+                    />
+                    <IconButton
+                      icon={Trash2}
+                      label="Delete laser profile"
+                      onPress={() => setPendingDelete({ kind: "laser", id: profile.id })}
                     />
                   </div>
                 </div>

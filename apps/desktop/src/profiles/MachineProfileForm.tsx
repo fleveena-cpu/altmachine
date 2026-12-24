@@ -5,15 +5,19 @@ import styles from "./ProfilesPanel.module.css";
 
 interface MachineProfileFormProps {
   profile: MachineProfile;
+  /** True for a brand-new profile that has never been saved; type is only choosable then, since
+   * changing an existing machine's type would orphan its process profiles (R-11). */
+  isNew: boolean;
   onSave: (profile: MachineProfile) => Promise<void>;
   onCancel: () => void;
   validate: (profile: MachineProfile) => Promise<ProfileValidationError[]>;
 }
 
+// CNC isn't selectable yet (R-11's other half, a separate task); listing it here with no process
+// profile form behind it would let a user create a machine with no way to generate G-code for it.
 const MACHINE_TYPE_OPTIONS = [
   { id: "plotter", label: "Plotter" },
   { id: "laser", label: "Laser" },
-  { id: "cnc", label: "CNC" },
 ];
 
 const CONNECTION_TYPE_OPTIONS = [
@@ -30,6 +34,7 @@ const BAUD_RATE_OPTIONS = [
 
 export function MachineProfileForm({
   profile: initialProfile,
+  isNew,
   onSave,
   onCancel,
   validate,
@@ -96,7 +101,12 @@ export function MachineProfileForm({
         label="Machine Type"
         options={MACHINE_TYPE_OPTIONS}
         selectedKey={profile.type}
-        isDisabled
+        isDisabled={!isNew}
+        description={
+          isNew
+            ? undefined
+            : "Type can only be set when creating a new machine; changing it would orphan its process profiles."
+        }
         onSelectionChange={(key) => handleInputChange("type", String(key))}
       />
 

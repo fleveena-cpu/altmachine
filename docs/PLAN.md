@@ -76,7 +76,7 @@ Overall: **91%**
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
 | M1 MVP | Done | 100 | 17/17 |
-| M2 Features | Not started | 0 | 0/0 |
+| M2 Features | Done | 100 | 1/1 |
 | M3 Polish | In progress | 40 | 1/4 |
 
 | Requirement | Status | % | Tasks |
@@ -91,7 +91,7 @@ Overall: **91%**
 | R-08 Send over USB serial or network | Done | 100 | T-11, T-12, T-13, T-14 |
 | R-09 Save G-code for an SD card | Done | 100 | T-11, T-13, T-14 |
 | R-10 Load an image and convert it to vector | Not started | 0 | - |
-| R-11 Laser and CNC G-code generation | Not started | 0 | - |
+| R-11 Laser and CNC G-code generation | Done | 100 | T-22 |
 | R-12 Calibration test patterns per machine | Not started | 0 | - |
 
 | Task | Title | Milestone | Owner | Status | % | Activities done/total | Blocked reason | PR |
@@ -117,6 +117,7 @@ Overall: **91%**
 | T-19 | Fix Edit canvas and toolpath preview rendering as fully blank | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/34 |
 | T-20 | Fix PaperScope/View leak across all three canvas components | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/35 |
 | T-21 | Fix undefined CSS custom properties across five stylesheets | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/36 |
+| T-22 | Laser G-code generation | M2 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/37 |
 
 <details><summary>T-01 activities</summary>
 
@@ -368,11 +369,29 @@ Overall: **91%**
 | T-21.3 Definition of done verified - evidence: all acceptance criteria met: zero undefined `var(--am-*)` references remain anywhere (code-reviewer's own repo-wide scan), and zero defined-but-unused tokens remain either after dropping the dead `--am-color-primary-hover`; code-reviewer APPROVED (2 rounds: round 1 request-changes on a stale doc claim about that same dead token, fixed; confirmed renames are sound 1:1 equivalents, new token values match existing patterns, dead-code removal is complete, zero `.ts`/`.tsx` touched); ux-reviewer APPROVED (contrast on the new selected-state background verified AA, confirmed the selection state was already non-colour-only before this fix, screenshots checked at both sizes, 2 should-fix items on first round both resolved); lint/format/typecheck/unit (150)/full e2e (68, run 2x clean)/rustfmt/clippy/cargo test/build/plan --check all green | Done | 100 | - |
 
 </details>
+
+<details><summary>T-22 activities</summary>
+
+| Activity | Status | % | Steps |
+|---|---|---|---|
+| T-22.1 Schema: LaserProcessProfile + validation; golden fixtures | Done | 100 | - |
+| T-22.2 Generator + checker: laser dialect dispatch (generateLaserGCode, checkLaserGCode) | Done | 100 | - |
+| T-22.3 Rust: LaserProcessProfile struct + commands, registered in lib.rs | Done | 100 | - |
+| T-22.4 UI: LaserProfileForm, ProfilesPanel branching, useProfiles laser state, enable machine-type selection for new profiles | Done | 100 | - |
+| T-22.5 Tests: core unit/golden (16 new), Rust unit (3 new), e2e (1 new) | Done | 100 | - |
+| T-22.6 Docs: ARCHITECTURE.md (C-02 data model, C-06/Interfaces), SCREENS.md (S-02, S-03), DESIGN_SYSTEM.md (NumberField %) | Done | 100 | - |
+| T-22.7 Definition of done verified - evidence: all acceptance criteria met: generateLaserGCode traced line-by-line confirms laser off at start/before every travel/at end, covered by golden files and checkLaserGCode's blocking-error tests; checkCommonConstraints confirmed a faithful extraction with no plotter regression (all pre-existing plotter tests pass unchanged); file-prefix collision between process-\*.json (plotter) and laser-process-\*.json (laser) verified safe in both list functions. security-auditor APPROVED (path-traversal protection, validation ordering and no-panic behavior all mirror the already-reviewed plotter commands faithfully; no new Tauri capability needed). code-reviewer APPROVED (1 round, one non-blocking nit: a redundant duplicate M5 in the laser footer, fixed — removed the always-on trailing M5 since the end-of-program laserOff() already covers it, golden files updated). ux-reviewer approved with 2 should-fix items, both applied: added a Select description explaining why Machine Type is disabled when editing, and added axe + screenshot checks to the new laser e2e test matching the existing plotter-path pattern. lint/format/typecheck/unit (166, +16 laser)/full e2e (35/35 both viewports, +1 laser)/rustfmt/clippy(-D warnings)/cargo test (41, +3 laser)/build/plan --check all green | Done | 100 | - |
+
+</details>
 <!-- plan:summary:end -->
 
 ## Backlog
 
-- M2: R-10 image to vector, R-11 laser and CNC, R-12 test patterns.
+- M2: R-10 image to vector (own task, tracer decided as imagetracerjs per D-14), R-12 test patterns
+  (depends on plotter/laser/cnc generation existing). R-11 laser done (T-22); CNC G-code generation
+  (the other half of R-11) still needs its own task: a CncProcessProfile schema type, a generator/
+  checker dialect (spindle on/off, retract before travel, plunge feed), its own Rust commands/
+  storage, and enabling "CNC" in MachineProfileForm's type options.
 - Later: more import formats (PDF, AI, EPS), Marlin and Ruida, jogging and homing UI, code signing, auto-update,
   macOS build, translations, opt-in error reporting.
 - Polish ideas found during M1 go here tagged "polish".
@@ -400,6 +419,7 @@ Overall: **91%**
 | D-11 | 2026-12-13 | T-11 machine link: open transports held in Tauri managed state keyed by connection id (needed by T-13's streamer); save_gcode is a validated Rust command (path + .gcode/.nc extension, std::fs write); native save dialog deferred to T-13 (S-04). No new dependency or Tauri capability in T-11 | Owner (chat approval) |
 | D-12 | 2026-12-20 | T-13 Send panel: add tauri-plugin-dialog (Rust) + @tauri-apps/plugin-dialog (JS) for the native "Save for SD" file picker, granting only the dialog:allow-save capability. Chosen over a typed destination path so the operator can browse to the SD/USB device rather than know its path | Owner (chat approval) |
 | D-13 | 2026-12-21 | T-18 replaces the always-visible Tabs side panel (T-14) with two on-demand, mutually-exclusive drawers (Settings: Profiles+Diagnostics; Send: G-code+Send) reached from a floating toolbar cluster, canvas full-width by default. PageShell gains sidebarVisible (CSS-only collapse, inert for a11y; sidebar contents stay mounted). The Send drawer's subtree, once opened, is mounted for the rest of the session and only ever hidden-toggled, never unmounted, to preserve T-14's fix for a live job being orphaned | Owner (chat approval) |
+| D-14 | 2026-12-24 | M2 image tracer (R-10): imagetracerjs (public domain/MIT), over Potrace (GPL, would force AltMachine itself to be GPL or isolate it as a separate process). Resolves open question #1 ahead of R-10's own task | Owner (chat approval) |
 
 ## Change log
 
@@ -415,10 +435,12 @@ Overall: **91%**
 | 2026-12-23 | T-19 added under M1 (owner request, direct conversation, not /next): fixes R-03/R-07's Edit canvas and toolpath preview silently rendering fully blank since T-07/T-10 (a Paper.js effect-cleanup race under React StrictMode), found while verifying T-18 |
 | 2026-12-23 | T-20 added under M1 (owner request, direct conversation, not /next): fixes a PaperScope leak across all three canvas components found during T-19's review, with `scope.remove()` in each effect cleanup, verified by both a render-correctness e2e test and a dependency-free unit test against Paper.js's own registry |
 | 2026-12-24 | T-21 added under M1 (owner request, direct conversation, not /next): fixes 19 undefined CSS custom properties across 5 files found during T-18/T-19, adding 4 new tokens for real missing design intent (hover/selected states, font weights) and renaming the rest to real tokens; also removes dead CSS found while fixing it |
+| 2026-12-24 | D-14 recorded: M2 tracer licence resolved as imagetracerjs (owner decision), unblocking R-10's open question; R-10 itself stays a future task |
+| 2026-12-24 | T-22 added under M2 (owner approved starting M2, direct conversation): R-11 split into T-22 (laser G-code generation) and a future CNC task, kept as separate PRs per machine-type dialect |
 
 ## Open questions
 
-1. Licence for AltMachine (decides the M2 tracer: Potrace is GPL; imagetracerjs is public domain).
+1. ~~Licence for AltMachine (decides the M2 tracer: Potrace is GPL; imagetracerjs is public domain).~~ Decided 2026-12-24 (D-14): imagetracerjs.
 2. Linux target: default Ubuntu 22.04+ x64 (deb and AppImage). Confirm or name other distros.
 3. Brand assets for M3 (logo, colours, fonts).
 

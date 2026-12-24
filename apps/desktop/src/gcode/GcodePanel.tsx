@@ -5,6 +5,7 @@ import {
   generateGCode,
   type CheckReport,
   type Document,
+  type LaserProcessProfile,
   type MachineProfile,
   type PlotterProcessProfile,
 } from "@altmachine/core";
@@ -16,7 +17,7 @@ import "./gcode.css";
 export interface GcodePanelProps {
   document: Document | null;
   machineProfile: MachineProfile;
-  processProfile: PlotterProcessProfile;
+  processProfile: PlotterProcessProfile | LaserProcessProfile;
   /** Called when the user sends the current (valid) G-code. */
   onSend?: (gcode: string) => void;
 }

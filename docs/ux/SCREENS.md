@@ -35,8 +35,12 @@ edits survive closing it, reopening it, or opening Settings instead.
 
 Purpose: machine and process profiles.
 States: no profiles (guided first profile), list, editing, validation error (field-level messages).
+The process-profile section shown depends on the selected machine's type: Plotter shows pen
+control + draw/travel feed; Laser (T-22) shows cut power (%) + cut/travel feed. Machine type is
+only choosable when creating a new machine profile (changing an existing one's type would orphan
+its process profiles); CNC isn't offered yet (its own future task).
 Reached via the Settings drawer (gear icon, T-18), stacked above Diagnostics (S-05).
-Tasks: T-08, T-18.
+Tasks: T-08, T-18, T-22.
 
 ## S-03 G-code panel
 
@@ -46,7 +50,7 @@ Reached via the Send drawer (the "Send to {profile}" button, T-18); G-code is st
 Send (S-04) is step 2. The "no profile yet" state is unreachable from a fresh app (the entry button
 redirects to Settings instead); it's still shown if the active process profile is deleted while the
 drawer is already open.
-Tasks: T-10, T-18.
+Tasks: T-10, T-18, T-22.
 
 ## S-04 Send panel
 

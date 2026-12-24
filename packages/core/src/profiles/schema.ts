@@ -26,6 +26,9 @@ export interface MachineProfile {
 
 /** Plotter process profile: pen control and feed settings. */
 export interface PlotterProcessProfile {
+  // Optional and omitted by existing plotter profiles; absence means "plotter". Kept optional
+  // so T-22's discriminant addition needs no migration for profiles saved before it existed.
+  processType?: "plotter";
   id: string;
   machineProfileId: string;
   name: string;
@@ -37,9 +40,29 @@ export interface PlotterProcessProfile {
   travelFeed: number; // mm/min for rapid travel
 }
 
+/** Laser process profile: cut power and feed settings (R-11). */
+export interface LaserProcessProfile {
+  processType: "laser";
+  id: string;
+  machineProfileId: string;
+  name: string;
+  cutPower: number; // 0-100%, scaled to the GRBL S value (S1000 max) when generating
+  cutFeed: number; // mm/min while cutting (laser on)
+  travelFeed: number; // mm/min for rapid travel (laser off)
+  dwellMs: number; // milliseconds to wait after the laser switches on/off
+}
+
+/** A process profile of any supported machine type. */
+export type ProcessProfile = PlotterProcessProfile | LaserProcessProfile;
+
+/** Narrows a process profile to the laser dialect. */
+export function isLaserProcessProfile(profile: ProcessProfile): profile is LaserProcessProfile {
+  return profile.processType === "laser";
+}
+
 /** Validation errors for a profile. */
 export interface ProfileValidationError {
-  field: keyof MachineProfile | keyof PlotterProcessProfile;
+  field: keyof MachineProfile | keyof PlotterProcessProfile | keyof LaserProcessProfile;
   message: string;
 }
 
@@ -78,6 +101,35 @@ export function validatePlotterProcessProfile(
 
   if (profile.drawFeed <= 0) {
     errors.push({ field: "drawFeed", message: "Draw feed must be positive" });
+  }
+
+  if (profile.travelFeed <= 0) {
+    errors.push({ field: "travelFeed", message: "Travel feed must be positive" });
+  }
+
+  if (profile.dwellMs < 0) {
+    errors.push({ field: "dwellMs", message: "Dwell must not be negative" });
+  }
+
+  return errors;
+}
+
+/** Validate a laser process profile. */
+export function validateLaserProcessProfile(
+  profile: LaserProcessProfile,
+): ProfileValidationError[] {
+  const errors: ProfileValidationError[] = [];
+
+  if (!profile.name || profile.name.trim().length === 0) {
+    errors.push({ field: "name", message: "Profile name is required" });
+  }
+
+  if (profile.cutPower <= 0 || profile.cutPower > 100) {
+    errors.push({ field: "cutPower", message: "Cut power must be between 0 and 100%" });
+  }
+
+  if (profile.cutFeed <= 0) {
+    errors.push({ field: "cutFeed", message: "Cut feed must be positive" });
   }
 
   if (profile.travelFeed <= 0) {

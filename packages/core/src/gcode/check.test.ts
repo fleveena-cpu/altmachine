@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { buildDocument } from "../document/document";
-import type { MachineProfile, PlotterProcessProfile } from "../profiles/schema";
+import type {
+  LaserProcessProfile,
+  MachineProfile,
+  PlotterProcessProfile,
+} from "../profiles/schema";
 import { checkGCode } from "./check";
 import { generateGCode } from "./generator";
 
@@ -27,6 +31,19 @@ const ZAXIS: PlotterProcessProfile = {
 };
 
 const SERVO: PlotterProcessProfile = { ...ZAXIS, id: "p2", penControl: "servo" };
+
+const LASER_MACHINE: MachineProfile = { ...MACHINE, id: "m2", type: "laser" };
+
+const LASER: LaserProcessProfile = {
+  processType: "laser",
+  id: "p3",
+  machineProfileId: "m2",
+  name: "Laser",
+  cutPower: 50,
+  cutFeed: 100,
+  travelFeed: 500,
+  dwellMs: 0,
+};
 
 function gen(process: PlotterProcessProfile): string {
   const doc = buildDocument({
@@ -130,5 +147,54 @@ describe("checkGCode", () => {
     const report = checkGCode(huge, MACHINE, ZAXIS);
     expect(report.valid).toBe(false);
     expect(report.error).toMatch(/character limit/);
+  });
+
+  it("passes freshly generated laser G-code", () => {
+    const doc = buildDocument({
+      sourceName: "line.svg",
+      sourceUnit: "mm",
+      paths: [
+        {
+          id: "p1",
+          layer: "default",
+          segments: [
+            { type: "move", x: 10, y: 10 },
+            { type: "line", x: 20, y: 20 },
+          ],
+        },
+      ],
+    });
+    const gcode = generateGCode({
+      document: doc,
+      machineProfile: LASER_MACHINE,
+      processProfile: LASER,
+    }).gcode;
+    const report = checkGCode(gcode, LASER_MACHINE, LASER);
+    expect(report.valid).toBe(true);
+    expect(report.penUpAtStart).toBe(true);
+    expect(report.penUpBeforeTravel).toBe(true);
+    expect(report.penUpAtEnd).toBe(true);
+  });
+
+  it("flags a travel move with the laser on", () => {
+    const gcode = "G21 G90\nF100\nM5\nM4 S500\nG0 F500 X10 Y10\nG1 F100 X20 Y20\nM5\nM5";
+    const report = checkGCode(gcode, LASER_MACHINE, LASER);
+    expect(report.valid).toBe(false);
+    expect(report.penUpBeforeTravel).toBe(false);
+    expect(report.error).toMatch(/laser on/);
+  });
+
+  it("flags the laser not off at the end", () => {
+    const gcode = "G21 G90\nF100\nM5\nG0 F500 X10 Y10\nM4 S500\nG1 F100 X20 Y20";
+    const report = checkGCode(gcode, LASER_MACHINE, LASER);
+    expect(report.valid).toBe(false);
+    expect(report.penUpAtEnd).toBe(false);
+    expect(report.error).toMatch(/end of the program/);
+  });
+
+  it("warns about a cutting move while the laser is off but does not block", () => {
+    const gcode = "G21 G90\nF100\nM5\nG1 F100 X20 Y20";
+    const report = checkGCode(gcode, LASER_MACHINE, LASER);
+    expect(report.warnings.some((w) => /laser is off/.test(w))).toBe(true);
   });
 });
