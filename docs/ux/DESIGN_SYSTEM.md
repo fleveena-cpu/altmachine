@@ -16,6 +16,17 @@ Icons: Lucide (`lucide-react`), added in T-02.
 
 The palette is a neutral placeholder that meets WCAG 2.2 AA. Brand values replace it in M3 without code changes.
 
+## Dark mode (T-16)
+
+Follows the OS `prefers-color-scheme` setting; no in-app toggle. A `@media (prefers-color-scheme: dark)`
+block in `tokens.css` overrides only the colour roles and `shadow-1` — type, spacing, radius and
+breakpoints are theme-independent, and every component already reads colours through `var(--am-*)`,
+so no component code changed. `--am-color-on-primary` flips to a dark colour in the dark set (the
+accent blue is light enough to read as text on a dark background, which means light-mode's white
+on-primary would fail contrast if reused as button text on top of that same blue). Verified by
+`tests/e2e/darkmode.spec.ts`: axe clean on the full component gallery and the empty workspace at
+both supported sizes, with `page.emulateMedia({ colorScheme: "dark" })`.
+
 ## Base components
 
 | Component                           | Status | Use when                                                                                                                                                                       |
@@ -49,5 +60,6 @@ and excluded from the production bundle (see apps/desktop/src/main.tsx).
 
 ## Deferred to M3 Polish
 
-Brand palette, typography and logo; dark mode; illustrations; motion and micro-interactions; pixel refinement.
+Brand palette, typography and logo; illustrations; motion and micro-interactions; pixel refinement.
+Dark mode is done (T-16).
 Not polish (fix in M1 as bugs): unreadable text, broken layout at a supported size, failed axe check, missing state, confusing flow.
