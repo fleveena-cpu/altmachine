@@ -6,13 +6,13 @@ Icons: Lucide (`lucide-react`), added in T-02.
 
 ## Tokens
 
-| Group          | Tokens                                                                                                                 |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Colour roles   | bg, surface, text, text-muted, border, primary, on-primary, success, warning, danger, focus, overlay, disabled-surface |
-| Type           | font-family, font-mono, font-size-sm/md/lg/xl, line-height                                                             |
-| Spacing        | space-1 (4px), 2, 3, 4, 6, 8 (32px)                                                                                    |
-| Radius, shadow | radius-sm, radius-md, shadow-1                                                                                         |
-| Breakpoints    | bp-md 1366px, bp-lg 1920px                                                                                             |
+| Group          | Tokens                                                                                                                                   |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Colour roles   | bg, surface, surface-selected, text, text-muted, border, primary, on-primary, success, warning, danger, focus, overlay, disabled-surface |
+| Type           | font-family, font-mono, font-size-xs/sm/md/lg/xl, font-weight-medium/bold, line-height                                                   |
+| Spacing        | space-1 (4px), 2, 3, 4, 6, 8 (32px)                                                                                                      |
+| Radius, shadow | radius-sm, radius-md, shadow-1                                                                                                           |
+| Breakpoints    | bp-md 1366px, bp-lg 1920px                                                                                                               |
 
 The palette is a neutral placeholder that meets WCAG 2.2 AA. Brand values replace it in M3 without code changes.
 

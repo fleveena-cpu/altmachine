@@ -10,20 +10,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--am-spacing-xs);
-  padding: var(--am-spacing-sm);
+  gap: var(--am-space-1);
+  padding: var(--am-space-2);
   border-bottom: 1px solid var(--am-color-border);
 }
 
 .count {
-  margin-right: var(--am-spacing-sm);
+  margin-right: var(--am-space-2);
   font-size: var(--am-font-size-sm);
   color: var(--am-color-text-muted);
 }
 
 .group {
   color: var(--am-color-border);
-  padding: 0 var(--am-spacing-xs);
+  padding: 0 var(--am-space-1);
 }
 
 .canvasArea {
