@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildDocument } from "../document/document";
 import type {
+  CncProcessProfile,
   LaserProcessProfile,
   MachineProfile,
   PlotterProcessProfile,
@@ -42,6 +43,22 @@ const LASER: LaserProcessProfile = {
   cutPower: 50,
   cutFeed: 100,
   travelFeed: 500,
+  dwellMs: 0,
+};
+
+const CNC_MACHINE: MachineProfile = { ...MACHINE, id: "m3", type: "cnc", maxFeed: 2000 };
+
+const CNC: CncProcessProfile = {
+  processType: "cnc",
+  id: "p4",
+  machineProfileId: "m3",
+  name: "CNC",
+  spindleSpeed: 10000,
+  retractHeight: 5,
+  cutDepth: -2,
+  plungeFeed: 100,
+  cutFeed: 500,
+  travelFeed: 1500,
   dwellMs: 0,
 };
 
@@ -196,5 +213,55 @@ describe("checkGCode", () => {
     const gcode = "G21 G90\nF100\nM5\nG1 F100 X20 Y20";
     const report = checkGCode(gcode, LASER_MACHINE, LASER);
     expect(report.warnings.some((w) => /laser is off/.test(w))).toBe(true);
+  });
+
+  it("passes freshly generated CNC G-code", () => {
+    const doc = buildDocument({
+      sourceName: "line.svg",
+      sourceUnit: "mm",
+      paths: [
+        {
+          id: "p1",
+          layer: "default",
+          segments: [
+            { type: "move", x: 10, y: 10 },
+            { type: "line", x: 20, y: 20 },
+          ],
+        },
+      ],
+    });
+    const gcode = generateGCode({
+      document: doc,
+      machineProfile: CNC_MACHINE,
+      processProfile: CNC,
+    }).gcode;
+    const report = checkGCode(gcode, CNC_MACHINE, CNC);
+    expect(report.valid).toBe(true);
+    expect(report.penUpAtStart).toBe(true);
+    expect(report.penUpBeforeTravel).toBe(true);
+    expect(report.penUpAtEnd).toBe(true);
+  });
+
+  it("flags a travel move while plunged", () => {
+    const gcode =
+      "G21 G90\nM3 S10000\nG0 Z5\nG1 Z-2 F100\nG0 F1500 X10 Y10\nG1 F500 X20 Y20\nG0 Z5\nM5";
+    const report = checkGCode(gcode, CNC_MACHINE, CNC);
+    expect(report.valid).toBe(false);
+    expect(report.penUpBeforeTravel).toBe(false);
+    expect(report.error).toMatch(/plunged/);
+  });
+
+  it("flags the tool not retracted at the end", () => {
+    const gcode = "G21 G90\nM3 S10000\nG0 Z5\nG0 F1500 X10 Y10\nG1 Z-2 F100\nG1 F500 X20 Y20";
+    const report = checkGCode(gcode, CNC_MACHINE, CNC);
+    expect(report.valid).toBe(false);
+    expect(report.penUpAtEnd).toBe(false);
+    expect(report.error).toMatch(/end of the program/);
+  });
+
+  it("warns about a cutting move while retracted but does not block", () => {
+    const gcode = "G21 G90\nM3 S10000\nG0 Z5\nG1 F500 X20 Y20";
+    const report = checkGCode(gcode, CNC_MACHINE, CNC);
+    expect(report.warnings.some((w) => /retracted/.test(w))).toBe(true);
   });
 });

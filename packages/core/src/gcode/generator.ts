@@ -2,10 +2,13 @@
 
 import { computeBounds } from "../document/document";
 import {
+  isCncProcessProfile,
   isLaserProcessProfile,
+  validateCncProcessProfile,
   validateLaserProcessProfile,
   validateMachineProfile,
   validatePlotterProcessProfile,
+  type CncProcessProfile,
   type LaserProcessProfile,
   type MachineProfile,
   type PlotterProcessProfile,
@@ -224,6 +227,21 @@ export function generateGCode(input: GenerateInput): GenerateResult {
     });
     if (constraintError) return constraintError;
     return generateLaserGCode(document, processProfile);
+  }
+
+  if (isCncProcessProfile(processProfile)) {
+    const processErrors = validateCncProcessProfile(processProfile);
+    if (processErrors.length > 0) {
+      return invalidResult(
+        `Invalid process profile: ${processErrors.map((e) => e.message).join("; ")}`,
+      );
+    }
+    const constraintError = checkCommonConstraints(document, machineProfile, {
+      cutFeed: processProfile.cutFeed,
+      travelFeed: processProfile.travelFeed,
+    });
+    if (constraintError) return constraintError;
+    return generateCncGCode(document, processProfile);
   }
 
   const processErrors = validatePlotterProcessProfile(processProfile);
@@ -476,6 +494,108 @@ function generateLaserGCode(
     laserIsOn = false;
   }
   const penUpAtEnd = !laserIsOn;
+
+  return {
+    gcode: lines.join("\n"),
+    report: {
+      valid: true,
+      warnings: [],
+      penUpAtStart,
+      penUpAtEnd,
+      penUpBeforeTravel,
+    },
+  };
+}
+
+/** Generate CNC G-code: spindle on for the whole job, Z retracted while travelling (G0), plunged
+ * to cut depth while cutting (G1). Unlike the laser/plotter dialects, the spindle itself isn't
+ * toggled per move — only Z height is, since a spinning tool away from the material isn't the
+ * hazard; a plunged one travelling through material is. */
+function generateCncGCode(document: Document, processProfile: CncProcessProfile): GenerateResult {
+  const { spindleSpeed, retractHeight, cutDepth, plungeFeed, cutFeed, travelFeed, dwellMs } =
+    processProfile;
+  const dwell = (): string => (dwellMs > 0 ? `\nG04 P${(dwellMs / 1000).toFixed(3)}` : "");
+  const retract = (): string => `G0 Z${formatNumber(retractHeight)}`;
+  const plunge = (): string => `G1 Z${formatNumber(cutDepth)} F${formatNumber(plungeFeed)}`;
+
+  // Handle empty document: header, spindle on, stay retracted, spindle off.
+  if (document.paths.length === 0) {
+    const gcode = `G21 G90\nM3 S${formatNumber(spindleSpeed)}${dwell()}\n${retract()}\nM5`;
+    return {
+      gcode,
+      report: {
+        valid: true,
+        warnings: [],
+        penUpAtStart: true,
+        penUpAtEnd: true,
+        penUpBeforeTravel: true,
+      },
+    };
+  }
+
+  const lines: string[] = [];
+  lines.push(`G21 G90\nM3 S${formatNumber(spindleSpeed)}${dwell()}`);
+  lines.push(retract());
+
+  let currentX = 0;
+  let currentY = 0;
+  let isPlunged = false;
+  const penUpAtStart = true;
+  const penUpBeforeTravel = true;
+
+  for (const path of document.paths) {
+    for (const segment of path.segments) {
+      if (segment.type === "move") {
+        if (isPlunged) {
+          lines.push(retract());
+          isPlunged = false;
+        }
+        lines.push(
+          `G0 F${formatNumber(travelFeed)} X${formatNumber(segment.x)} Y${formatNumber(segment.y)}`,
+        );
+        currentX = segment.x;
+        currentY = segment.y;
+      } else if (segment.type === "line") {
+        if (!isPlunged) {
+          lines.push(plunge());
+          isPlunged = true;
+        }
+        lines.push(
+          `G1 F${formatNumber(cutFeed)} X${formatNumber(segment.x)} Y${formatNumber(segment.y)}`,
+        );
+        currentX = segment.x;
+        currentY = segment.y;
+      } else if (segment.type === "cubic") {
+        const flatSegments = flattenCubic(
+          currentX,
+          currentY,
+          segment.x1,
+          segment.y1,
+          segment.x2,
+          segment.y2,
+          segment.x,
+          segment.y,
+        );
+        if (!isPlunged) {
+          lines.push(plunge());
+          isPlunged = true;
+        }
+        for (const pt of flatSegments) {
+          lines.push(`G1 F${formatNumber(cutFeed)} X${formatNumber(pt.x)} Y${formatNumber(pt.y)}`);
+          currentX = pt.x;
+          currentY = pt.y;
+        }
+      }
+    }
+  }
+
+  if (isPlunged) {
+    lines.push(retract());
+    isPlunged = false;
+  }
+  const penUpAtEnd = !isPlunged;
+
+  lines.push("M5");
 
   return {
     gcode: lines.join("\n"),

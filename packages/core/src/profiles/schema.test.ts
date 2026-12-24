@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  isCncProcessProfile,
   isLaserProcessProfile,
+  validateCncProcessProfile,
   validateLaserProcessProfile,
   validateMachineProfile,
   validatePlotterProcessProfile,
+  type CncProcessProfile,
   type LaserProcessProfile,
   type MachineProfile,
   type PlotterProcessProfile,
@@ -239,5 +242,131 @@ describe("isLaserProcessProfile", () => {
       travelFeed: 500,
     };
     expect(isLaserProcessProfile(plotter)).toBe(false);
+  });
+});
+
+describe("validateCncProcessProfile", () => {
+  const validProfile: CncProcessProfile = {
+    processType: "cnc",
+    id: "p1",
+    machineProfileId: "m1",
+    name: "Test CNC Process",
+    spindleSpeed: 10000,
+    retractHeight: 5,
+    cutDepth: -2,
+    plungeFeed: 100,
+    cutFeed: 500,
+    travelFeed: 1500,
+    dwellMs: 0,
+  };
+
+  it("accepts a valid profile", () => {
+    const errors = validateCncProcessProfile(validProfile);
+    expect(errors).toHaveLength(0);
+  });
+
+  it("rejects empty name", () => {
+    const profile = { ...validProfile, name: "" };
+    const errors = validateCncProcessProfile(profile);
+    expect(errors).toContainEqual(
+      expect.objectContaining({ field: "name", message: expect.any(String) }),
+    );
+  });
+
+  it("rejects zero spindle speed", () => {
+    const profile = { ...validProfile, spindleSpeed: 0 };
+    const errors = validateCncProcessProfile(profile);
+    expect(errors).toContainEqual(
+      expect.objectContaining({
+        field: "spindleSpeed",
+        message: expect.stringContaining("positive"),
+      }),
+    );
+  });
+
+  it("rejects a retract height at or below the cut depth", () => {
+    const profile = { ...validProfile, retractHeight: -2, cutDepth: -2 };
+    const errors = validateCncProcessProfile(profile);
+    expect(errors).toContainEqual(
+      expect.objectContaining({
+        field: "retractHeight",
+        message: expect.stringContaining("above"),
+      }),
+    );
+  });
+
+  it("rejects zero plunge feed", () => {
+    const profile = { ...validProfile, plungeFeed: 0 };
+    const errors = validateCncProcessProfile(profile);
+    expect(errors).toContainEqual(
+      expect.objectContaining({
+        field: "plungeFeed",
+        message: expect.stringContaining("positive"),
+      }),
+    );
+  });
+
+  it("rejects zero cut feed", () => {
+    const profile = { ...validProfile, cutFeed: 0 };
+    const errors = validateCncProcessProfile(profile);
+    expect(errors).toContainEqual(
+      expect.objectContaining({ field: "cutFeed", message: expect.stringContaining("positive") }),
+    );
+  });
+
+  it("rejects negative travel feed", () => {
+    const profile = { ...validProfile, travelFeed: -500 };
+    const errors = validateCncProcessProfile(profile);
+    expect(errors).toContainEqual(
+      expect.objectContaining({
+        field: "travelFeed",
+        message: expect.stringContaining("positive"),
+      }),
+    );
+  });
+
+  it("rejects negative dwell", () => {
+    const profile = { ...validProfile, dwellMs: -10 };
+    const errors = validateCncProcessProfile(profile);
+    expect(errors).toContainEqual(
+      expect.objectContaining({
+        field: "dwellMs",
+        message: expect.stringContaining("not be negative"),
+      }),
+    );
+  });
+});
+
+describe("isCncProcessProfile", () => {
+  it("narrows a CNC profile", () => {
+    const cnc: CncProcessProfile = {
+      processType: "cnc",
+      id: "p1",
+      machineProfileId: "m1",
+      name: "CNC",
+      spindleSpeed: 10000,
+      retractHeight: 5,
+      cutDepth: -2,
+      plungeFeed: 100,
+      cutFeed: 500,
+      travelFeed: 1500,
+      dwellMs: 0,
+    };
+    expect(isCncProcessProfile(cnc)).toBe(true);
+  });
+
+  it("does not narrow a plotter profile", () => {
+    const plotter: PlotterProcessProfile = {
+      id: "p1",
+      machineProfileId: "m1",
+      name: "Plotter",
+      penControl: "z-axis",
+      penUp: 5,
+      penDown: 0,
+      dwellMs: 0,
+      drawFeed: 100,
+      travelFeed: 500,
+    };
+    expect(isCncProcessProfile(plotter)).toBe(false);
   });
 });

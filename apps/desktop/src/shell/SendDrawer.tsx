@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, X } from "lucide-react";
 import { Button, EmptyState, IconButton } from "@altmachine/ui";
 import type {
+  CncProcessProfile,
   Document,
   LaserProcessProfile,
   MachineProfile,
@@ -19,7 +20,7 @@ export interface SendDrawerProps {
   onOpenSettings: () => void;
   document: Document | null;
   machineProfile: MachineProfile | null;
-  processProfile: PlotterProcessProfile | LaserProcessProfile | null;
+  processProfile: PlotterProcessProfile | LaserProcessProfile | CncProcessProfile | null;
 }
 
 /** S-03 + S-04 behind "Send to {profile}" (T-18): G-code first, then Send, as two steps of one

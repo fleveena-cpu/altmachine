@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState, useCallback } from "react";
 import type {
+  CncProcessProfile,
   LaserProcessProfile,
   MachineProfile,
   PlotterProcessProfile,
@@ -11,9 +12,11 @@ export interface UseProfilesState {
   machineProfiles: MachineProfile[];
   plotterProfiles: PlotterProcessProfile[];
   laserProfiles: LaserProcessProfile[];
+  cncProfiles: CncProcessProfile[];
   selectedMachineId: string | null;
   selectedPlotterId: string | null;
   selectedLaserId: string | null;
+  selectedCncId: string | null;
   loading: boolean;
   error: string | null;
 }
@@ -23,24 +26,30 @@ export interface UseProfilesActions {
   saveMachineProfile: (profile: MachineProfile) => Promise<MachineProfile>;
   savePlotterProfile: (profile: PlotterProcessProfile) => Promise<PlotterProcessProfile>;
   saveLaserProfile: (profile: LaserProcessProfile) => Promise<LaserProcessProfile>;
+  saveCncProfile: (profile: CncProcessProfile) => Promise<CncProcessProfile>;
   deleteMachineProfile: (profileId: string) => Promise<void>;
   deletePlotterProfile: (profileId: string) => Promise<void>;
   deleteLaserProfile: (profileId: string) => Promise<void>;
+  deleteCncProfile: (profileId: string) => Promise<void>;
   selectMachine: (machineId: string | null) => void;
   selectPlotter: (plotterId: string | null) => void;
   selectLaser: (laserId: string | null) => void;
+  selectCnc: (cncId: string | null) => void;
   validateMachineProfile: (profile: MachineProfile) => Promise<ProfileValidationError[]>;
   validatePlotterProfile: (profile: PlotterProcessProfile) => Promise<ProfileValidationError[]>;
   validateLaserProfile: (profile: LaserProcessProfile) => Promise<ProfileValidationError[]>;
+  validateCncProfile: (profile: CncProcessProfile) => Promise<ProfileValidationError[]>;
 }
 
 export function useProfiles(): [UseProfilesState, UseProfilesActions] {
   const [machineProfiles, setMachineProfiles] = useState<MachineProfile[]>([]);
   const [plotterProfiles, setPlotterProfiles] = useState<PlotterProcessProfile[]>([]);
   const [laserProfiles, setLaserProfiles] = useState<LaserProcessProfile[]>([]);
+  const [cncProfiles, setCncProfiles] = useState<CncProcessProfile[]>([]);
   const [selectedMachineId, setSelectedMachineId] = useState<string | null>(null);
   const [selectedPlotterId, setSelectedPlotterId] = useState<string | null>(null);
   const [selectedLaserId, setSelectedLaserId] = useState<string | null>(null);
+  const [selectedCncId, setSelectedCncId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -91,6 +100,20 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
     }
   }, []);
 
+  const loadCncProfiles = useCallback(async (machineId: string) => {
+    try {
+      const cncs = await invoke<CncProcessProfile[]>("list_cnc_profiles", {
+        machineId,
+      });
+      setCncProfiles(cncs);
+      setSelectedCncId((prev) =>
+        prev && cncs.some((p) => p.id === prev) ? prev : (cncs[0]?.id ?? null),
+      );
+    } catch (e) {
+      console.error("Failed to load CNC profiles:", e);
+    }
+  }, []);
+
   useEffect(() => {
     // Wrap async operation in an IIFE to avoid calling async useEffect directly
     void (async () => {
@@ -103,9 +126,10 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
       void (async () => {
         await loadPlotterProfiles(selectedMachineId);
         await loadLaserProfiles(selectedMachineId);
+        await loadCncProfiles(selectedMachineId);
       })();
     }
-  }, [selectedMachineId, loadPlotterProfiles, loadLaserProfiles]);
+  }, [selectedMachineId, loadPlotterProfiles, loadLaserProfiles, loadCncProfiles]);
 
   const saveMachineProfile = useCallback(
     async (profile: MachineProfile): Promise<MachineProfile> => {
@@ -158,6 +182,23 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
     [selectedMachineId, loadLaserProfiles],
   );
 
+  const saveCncProfile = useCallback(
+    async (profile: CncProcessProfile): Promise<CncProcessProfile> => {
+      try {
+        const saved = await invoke<CncProcessProfile>("save_cnc_profile", { profile });
+        if (selectedMachineId) {
+          await loadCncProfiles(selectedMachineId);
+        }
+        return saved;
+      } catch (e) {
+        const errorMsg = String(e);
+        setError(errorMsg);
+        throw e;
+      }
+    },
+    [selectedMachineId, loadCncProfiles],
+  );
+
   const deleteMachineProfile = useCallback(
     async (profileId: string) => {
       try {
@@ -199,6 +240,21 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
       }
     },
     [selectedMachineId, loadLaserProfiles],
+  );
+
+  const deleteCncProfile = useCallback(
+    async (profileId: string) => {
+      try {
+        await invoke("delete_cnc_profile", { profileId });
+        if (selectedMachineId) {
+          await loadCncProfiles(selectedMachineId);
+        }
+      } catch (e) {
+        setError(String(e));
+        throw e;
+      }
+    },
+    [selectedMachineId, loadCncProfiles],
   );
 
   const validateMachineProfile = useCallback(
@@ -252,14 +308,33 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
     [],
   );
 
+  const validateCncProfile = useCallback(
+    async (profile: CncProcessProfile): Promise<ProfileValidationError[]> => {
+      try {
+        await invoke("validate_cnc_profile", { profile });
+        return [];
+      } catch (e) {
+        const errorStr = String(e);
+        try {
+          return JSON.parse(errorStr);
+        } catch {
+          return [{ field: "name", message: errorStr }];
+        }
+      }
+    },
+    [],
+  );
+
   return [
     {
       machineProfiles,
       plotterProfiles,
       laserProfiles,
+      cncProfiles,
       selectedMachineId,
       selectedPlotterId,
       selectedLaserId,
+      selectedCncId,
       loading,
       error,
     },
@@ -268,15 +343,19 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
       saveMachineProfile,
       savePlotterProfile,
       saveLaserProfile,
+      saveCncProfile,
       deleteMachineProfile,
       deletePlotterProfile,
       deleteLaserProfile,
+      deleteCncProfile,
       selectMachine: setSelectedMachineId,
       selectPlotter: setSelectedPlotterId,
       selectLaser: setSelectedLaserId,
+      selectCnc: setSelectedCncId,
       validateMachineProfile,
       validatePlotterProfile,
       validateLaserProfile,
+      validateCncProfile,
     },
   ];
 }

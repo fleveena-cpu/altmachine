@@ -52,17 +52,41 @@ export interface LaserProcessProfile {
   dwellMs: number; // milliseconds to wait after the laser switches on/off
 }
 
+/** CNC process profile: spindle, retract/plunge heights and feed settings (R-11). */
+export interface CncProcessProfile {
+  processType: "cnc";
+  id: string;
+  machineProfileId: string;
+  name: string;
+  spindleSpeed: number; // RPM, the S value for M3
+  retractHeight: number; // mm, Z height while travelling (at or above the material surface)
+  cutDepth: number; // mm, Z height while cutting (at or below the material surface)
+  plungeFeed: number; // mm/min for the Z plunge move
+  cutFeed: number; // mm/min for XY cutting moves
+  travelFeed: number; // mm/min for rapid XY travel
+  dwellMs: number; // milliseconds to wait after the spindle starts, for it to reach speed
+}
+
 /** A process profile of any supported machine type. */
-export type ProcessProfile = PlotterProcessProfile | LaserProcessProfile;
+export type ProcessProfile = PlotterProcessProfile | LaserProcessProfile | CncProcessProfile;
 
 /** Narrows a process profile to the laser dialect. */
 export function isLaserProcessProfile(profile: ProcessProfile): profile is LaserProcessProfile {
   return profile.processType === "laser";
 }
 
+/** Narrows a process profile to the CNC dialect. */
+export function isCncProcessProfile(profile: ProcessProfile): profile is CncProcessProfile {
+  return profile.processType === "cnc";
+}
+
 /** Validation errors for a profile. */
 export interface ProfileValidationError {
-  field: keyof MachineProfile | keyof PlotterProcessProfile | keyof LaserProcessProfile;
+  field:
+    | keyof MachineProfile
+    | keyof PlotterProcessProfile
+    | keyof LaserProcessProfile
+    | keyof CncProcessProfile;
   message: string;
 }
 
@@ -126,6 +150,44 @@ export function validateLaserProcessProfile(
 
   if (profile.cutPower <= 0 || profile.cutPower > 100) {
     errors.push({ field: "cutPower", message: "Cut power must be between 0 and 100%" });
+  }
+
+  if (profile.cutFeed <= 0) {
+    errors.push({ field: "cutFeed", message: "Cut feed must be positive" });
+  }
+
+  if (profile.travelFeed <= 0) {
+    errors.push({ field: "travelFeed", message: "Travel feed must be positive" });
+  }
+
+  if (profile.dwellMs < 0) {
+    errors.push({ field: "dwellMs", message: "Dwell must not be negative" });
+  }
+
+  return errors;
+}
+
+/** Validate a CNC process profile. */
+export function validateCncProcessProfile(profile: CncProcessProfile): ProfileValidationError[] {
+  const errors: ProfileValidationError[] = [];
+
+  if (!profile.name || profile.name.trim().length === 0) {
+    errors.push({ field: "name", message: "Profile name is required" });
+  }
+
+  if (profile.spindleSpeed <= 0) {
+    errors.push({ field: "spindleSpeed", message: "Spindle speed must be positive" });
+  }
+
+  if (profile.retractHeight <= profile.cutDepth) {
+    errors.push({
+      field: "retractHeight",
+      message: "Retract height must be above the cut depth",
+    });
+  }
+
+  if (profile.plungeFeed <= 0) {
+    errors.push({ field: "plungeFeed", message: "Plunge feed must be positive" });
   }
 
   if (profile.cutFeed <= 0) {

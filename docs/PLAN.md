@@ -71,12 +71,12 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **91%**
+Overall: **92%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
 | M1 MVP | Done | 100 | 17/17 |
-| M2 Features | Done | 100 | 1/1 |
+| M2 Features | Done | 100 | 2/2 |
 | M3 Polish | In progress | 40 | 1/4 |
 
 | Requirement | Status | % | Tasks |
@@ -91,7 +91,7 @@ Overall: **91%**
 | R-08 Send over USB serial or network | Done | 100 | T-11, T-12, T-13, T-14 |
 | R-09 Save G-code for an SD card | Done | 100 | T-11, T-13, T-14 |
 | R-10 Load an image and convert it to vector | Not started | 0 | - |
-| R-11 Laser and CNC G-code generation | Done | 100 | T-22 |
+| R-11 Laser and CNC G-code generation | Done | 100 | T-22, T-23 |
 | R-12 Calibration test patterns per machine | Not started | 0 | - |
 
 | Task | Title | Milestone | Owner | Status | % | Activities done/total | Blocked reason | PR |
@@ -118,6 +118,7 @@ Overall: **91%**
 | T-20 | Fix PaperScope/View leak across all three canvas components | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/35 |
 | T-21 | Fix undefined CSS custom properties across five stylesheets | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/36 |
 | T-22 | Laser G-code generation | M2 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/37 |
+| T-23 | CNC G-code generation | M2 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/38 |
 
 <details><summary>T-01 activities</summary>
 
@@ -383,15 +384,27 @@ Overall: **91%**
 | T-22.7 Definition of done verified - evidence: all acceptance criteria met: generateLaserGCode traced line-by-line confirms laser off at start/before every travel/at end, covered by golden files and checkLaserGCode's blocking-error tests; checkCommonConstraints confirmed a faithful extraction with no plotter regression (all pre-existing plotter tests pass unchanged); file-prefix collision between process-\*.json (plotter) and laser-process-\*.json (laser) verified safe in both list functions. security-auditor APPROVED (path-traversal protection, validation ordering and no-panic behavior all mirror the already-reviewed plotter commands faithfully; no new Tauri capability needed). code-reviewer APPROVED (1 round, one non-blocking nit: a redundant duplicate M5 in the laser footer, fixed — removed the always-on trailing M5 since the end-of-program laserOff() already covers it, golden files updated). ux-reviewer approved with 2 should-fix items, both applied: added a Select description explaining why Machine Type is disabled when editing, and added axe + screenshot checks to the new laser e2e test matching the existing plotter-path pattern. lint/format/typecheck/unit (166, +16 laser)/full e2e (35/35 both viewports, +1 laser)/rustfmt/clippy(-D warnings)/cargo test (41, +3 laser)/build/plan --check all green | Done | 100 | - |
 
 </details>
+
+<details><summary>T-23 activities</summary>
+
+| Activity | Status | % | Steps |
+|---|---|---|---|
+| T-23.1 Schema: CncProcessProfile + validation; golden fixtures | Done | 100 | - |
+| T-23.2 Generator + checker: CNC dialect dispatch (generateCncGCode, checkCncGCode, Z-based retract tracking) | Done | 100 | - |
+| T-23.3 Rust: CncProcessProfile struct + commands, registered in lib.rs | Done | 100 | - |
+| T-23.4 UI: CncProfileForm, ProfilesPanel branching, useProfiles CNC state, enable CNC machine type | Done | 100 | - |
+| T-23.5 Tests: core unit/golden (17 new), Rust unit (3 new), e2e (1 new) | Done | 100 | - |
+| T-23.6 Docs: ARCHITECTURE.md (C-02 data model, Interfaces), SCREENS.md (S-02, S-03), DESIGN_SYSTEM.md (NumberField RPM) | Done | 100 | - |
+| T-23.7 Definition of done verified - evidence: all acceptance criteria met: generateCncGCode traced directly confirms a single M3/M5 pair (spindle on once, off once, never toggled per move, unlike laser) and unconditional retraction before every travel move, at start and at end; checkCncGCode's Z-tracking correctly flags travel-while-plunged and not-retracted-at-end as blocking errors (not warnings), verified by dedicated tests. security-auditor APPROVED (new Tauri commands mirror the already-reviewed plotter/laser ones faithfully; file-prefix collision across process-/laser-process-/cnc-process- verified safe). code-reviewer APPROVED (1 round, no findings; confirmed checkCommonConstraints reused unchanged with no plotter/laser regression, all pre-existing tests pass). ux-reviewer approved with 1 should-fix, applied: Cut Depth field was missing errorMessage wiring (inconsistent with its sibling Retract Height field and every other required field across all three process-profile forms), now fixed. lint/format/typecheck/unit (183, +17 CNC)/full e2e (36/36 both viewports, +1 CNC)/rustfmt/clippy(-D warnings)/cargo test (44, +3 CNC)/build/plan --check all green | Done | 100 | - |
+
+</details>
 <!-- plan:summary:end -->
 
 ## Backlog
 
 - M2: R-10 image to vector (own task, tracer decided as imagetracerjs per D-14), R-12 test patterns
-  (depends on plotter/laser/cnc generation existing). R-11 laser done (T-22); CNC G-code generation
-  (the other half of R-11) still needs its own task: a CncProcessProfile schema type, a generator/
-  checker dialect (spindle on/off, retract before travel, plunge feed), its own Rust commands/
-  storage, and enabling "CNC" in MachineProfileForm's type options.
+  (depends on plotter/laser/cnc generation existing, now all three Done: T-09 plotter, T-22 laser,
+  T-23 CNC).
 - Later: more import formats (PDF, AI, EPS), Marlin and Ruida, jogging and homing UI, code signing, auto-update,
   macOS build, translations, opt-in error reporting.
 - Polish ideas found during M1 go here tagged "polish".
@@ -437,6 +450,7 @@ Overall: **91%**
 | 2026-12-24 | T-21 added under M1 (owner request, direct conversation, not /next): fixes 19 undefined CSS custom properties across 5 files found during T-18/T-19, adding 4 new tokens for real missing design intent (hover/selected states, font weights) and renaming the rest to real tokens; also removes dead CSS found while fixing it |
 | 2026-12-24 | D-14 recorded: M2 tracer licence resolved as imagetracerjs (owner decision), unblocking R-10's open question; R-10 itself stays a future task |
 | 2026-12-24 | T-22 added under M2 (owner approved starting M2, direct conversation): R-11 split into T-22 (laser G-code generation) and a future CNC task, kept as separate PRs per machine-type dialect |
+| 2026-12-24 | T-23 added under M2 (owner said "continue" after T-22 merged, direct conversation): completes R-11 with CNC G-code generation (spindle on once for the whole job, Z retract/plunge toggled per move instead of the spindle) |
 
 ## Open questions
 

@@ -1,6 +1,11 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
-import type { LaserProcessProfile, MachineProfile, PlotterProcessProfile } from "@altmachine/core";
+import type {
+  CncProcessProfile,
+  LaserProcessProfile,
+  MachineProfile,
+  PlotterProcessProfile,
+} from "@altmachine/core";
 import type { Health } from "./lib/ipc";
 
 /**
@@ -27,6 +32,7 @@ export function installMocks(): void {
   const machineProfiles: MachineProfile[] = [];
   const plotterProfiles: PlotterProcessProfile[] = [];
   const laserProfiles: LaserProcessProfile[] = [];
+  const cncProfiles: CncProcessProfile[] = [];
 
   // Machine link (C-08) mock state: one fake serial port, and a tiny per-job state machine that
   // mirrors the real backend's events closely enough for the Send panel's e2e tests.
@@ -151,10 +157,26 @@ export function installMocks(): void {
         if (i >= 0) laserProfiles.splice(i, 1);
         return null;
       }
+      if (cmd === "list_cnc_profiles") {
+        return cncProfiles.filter((p) => p.machineProfileId === a.machineId);
+      }
+      if (cmd === "save_cnc_profile") {
+        const profile = a.profile as CncProcessProfile;
+        const i = cncProfiles.findIndex((p) => p.id === profile.id);
+        if (i >= 0) cncProfiles[i] = profile;
+        else cncProfiles.push(profile);
+        return profile;
+      }
+      if (cmd === "delete_cnc_profile") {
+        const i = cncProfiles.findIndex((p) => p.id === a.profileId);
+        if (i >= 0) cncProfiles.splice(i, 1);
+        return null;
+      }
       if (
         cmd === "validate_machine_profile" ||
         cmd === "validate_plotter_profile" ||
-        cmd === "validate_laser_profile"
+        cmd === "validate_laser_profile" ||
+        cmd === "validate_cnc_profile"
       ) {
         // The real backend returns an error string on failure; the mock accepts.
         return null;
