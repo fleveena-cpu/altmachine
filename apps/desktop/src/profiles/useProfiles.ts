@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState, useCallback } from "react";
 import type {
+  LaserProcessProfile,
   MachineProfile,
   PlotterProcessProfile,
   ProfileValidationError,
@@ -9,8 +10,10 @@ import type {
 export interface UseProfilesState {
   machineProfiles: MachineProfile[];
   plotterProfiles: PlotterProcessProfile[];
+  laserProfiles: LaserProcessProfile[];
   selectedMachineId: string | null;
   selectedPlotterId: string | null;
+  selectedLaserId: string | null;
   loading: boolean;
   error: string | null;
 }
@@ -19,19 +22,25 @@ export interface UseProfilesActions {
   loadProfiles: () => Promise<void>;
   saveMachineProfile: (profile: MachineProfile) => Promise<MachineProfile>;
   savePlotterProfile: (profile: PlotterProcessProfile) => Promise<PlotterProcessProfile>;
+  saveLaserProfile: (profile: LaserProcessProfile) => Promise<LaserProcessProfile>;
   deleteMachineProfile: (profileId: string) => Promise<void>;
   deletePlotterProfile: (profileId: string) => Promise<void>;
+  deleteLaserProfile: (profileId: string) => Promise<void>;
   selectMachine: (machineId: string | null) => void;
   selectPlotter: (plotterId: string | null) => void;
+  selectLaser: (laserId: string | null) => void;
   validateMachineProfile: (profile: MachineProfile) => Promise<ProfileValidationError[]>;
   validatePlotterProfile: (profile: PlotterProcessProfile) => Promise<ProfileValidationError[]>;
+  validateLaserProfile: (profile: LaserProcessProfile) => Promise<ProfileValidationError[]>;
 }
 
 export function useProfiles(): [UseProfilesState, UseProfilesActions] {
   const [machineProfiles, setMachineProfiles] = useState<MachineProfile[]>([]);
   const [plotterProfiles, setPlotterProfiles] = useState<PlotterProcessProfile[]>([]);
+  const [laserProfiles, setLaserProfiles] = useState<LaserProcessProfile[]>([]);
   const [selectedMachineId, setSelectedMachineId] = useState<string | null>(null);
   const [selectedPlotterId, setSelectedPlotterId] = useState<string | null>(null);
+  const [selectedLaserId, setSelectedLaserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,6 +77,20 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
     }
   }, []);
 
+  const loadLaserProfiles = useCallback(async (machineId: string) => {
+    try {
+      const lasers = await invoke<LaserProcessProfile[]>("list_laser_profiles", {
+        machineId,
+      });
+      setLaserProfiles(lasers);
+      setSelectedLaserId((prev) =>
+        prev && lasers.some((p) => p.id === prev) ? prev : (lasers[0]?.id ?? null),
+      );
+    } catch (e) {
+      console.error("Failed to load laser profiles:", e);
+    }
+  }, []);
+
   useEffect(() => {
     // Wrap async operation in an IIFE to avoid calling async useEffect directly
     void (async () => {
@@ -79,9 +102,10 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
     if (selectedMachineId) {
       void (async () => {
         await loadPlotterProfiles(selectedMachineId);
+        await loadLaserProfiles(selectedMachineId);
       })();
     }
-  }, [selectedMachineId, loadPlotterProfiles]);
+  }, [selectedMachineId, loadPlotterProfiles, loadLaserProfiles]);
 
   const saveMachineProfile = useCallback(
     async (profile: MachineProfile): Promise<MachineProfile> => {
@@ -117,6 +141,23 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
     [selectedMachineId, loadPlotterProfiles],
   );
 
+  const saveLaserProfile = useCallback(
+    async (profile: LaserProcessProfile): Promise<LaserProcessProfile> => {
+      try {
+        const saved = await invoke<LaserProcessProfile>("save_laser_profile", { profile });
+        if (selectedMachineId) {
+          await loadLaserProfiles(selectedMachineId);
+        }
+        return saved;
+      } catch (e) {
+        const errorMsg = String(e);
+        setError(errorMsg);
+        throw e;
+      }
+    },
+    [selectedMachineId, loadLaserProfiles],
+  );
+
   const deleteMachineProfile = useCallback(
     async (profileId: string) => {
       try {
@@ -143,6 +184,21 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
       }
     },
     [selectedMachineId, loadPlotterProfiles],
+  );
+
+  const deleteLaserProfile = useCallback(
+    async (profileId: string) => {
+      try {
+        await invoke("delete_laser_profile", { profileId });
+        if (selectedMachineId) {
+          await loadLaserProfiles(selectedMachineId);
+        }
+      } catch (e) {
+        setError(String(e));
+        throw e;
+      }
+    },
+    [selectedMachineId, loadLaserProfiles],
   );
 
   const validateMachineProfile = useCallback(
@@ -179,12 +235,31 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
     [],
   );
 
+  const validateLaserProfile = useCallback(
+    async (profile: LaserProcessProfile): Promise<ProfileValidationError[]> => {
+      try {
+        await invoke("validate_laser_profile", { profile });
+        return [];
+      } catch (e) {
+        const errorStr = String(e);
+        try {
+          return JSON.parse(errorStr);
+        } catch {
+          return [{ field: "name", message: errorStr }];
+        }
+      }
+    },
+    [],
+  );
+
   return [
     {
       machineProfiles,
       plotterProfiles,
+      laserProfiles,
       selectedMachineId,
       selectedPlotterId,
+      selectedLaserId,
       loading,
       error,
     },
@@ -192,12 +267,16 @@ export function useProfiles(): [UseProfilesState, UseProfilesActions] {
       loadProfiles,
       saveMachineProfile,
       savePlotterProfile,
+      saveLaserProfile,
       deleteMachineProfile,
       deletePlotterProfile,
+      deleteLaserProfile,
       selectMachine: setSelectedMachineId,
       selectPlotter: setSelectedPlotterId,
+      selectLaser: setSelectedLaserId,
       validateMachineProfile,
       validatePlotterProfile,
+      validateLaserProfile,
     },
   ];
 }

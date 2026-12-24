@@ -66,3 +66,44 @@ test("profiles: delete confirmation dialog opens and cancels with the keyboard",
   // Cancelling leaves the profile in place.
   await expect(page.getByRole("heading", { name: "Scratch" })).toBeVisible();
 });
+
+// R-11: a laser machine profile gets its own process-profile section (cut power/feed, not pen
+// control), proving the dialect dispatch is wired end to end from the profile UI. Checked with
+// axe and screenshots like the plotter path, since this is the first exercise of the Machine Type
+// Select in its enabled state.
+test("profiles: a laser machine profile shows laser process profiles, not plotter ones", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/profiles");
+  await page.getByRole("button", { name: "Create First Machine Profile" }).click();
+  await page.getByLabel("Profile Name").fill("My Laser");
+
+  await page.getByRole("button", { name: "Machine Type" }).click();
+  await page.getByRole("option", { name: "Laser" }).click();
+  let results = await analyzeA11y(page);
+  expect(results.violations).toEqual([]);
+  await page.getByRole("button", { name: "Save Profile" }).click();
+
+  await expect(page.getByRole("heading", { name: "My Laser" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Laser Profiles" })).toBeVisible();
+  results = await analyzeA11y(page);
+  expect(results.violations).toEqual([]);
+  await page.screenshot({
+    path: testInfo.outputPath(`profiles-laser-list-${testInfo.project.name}.png`),
+    fullPage: true,
+  });
+
+  await page.getByRole("button", { name: "+ New Process" }).click();
+  await expect(page.getByLabel("Cut Power (%)")).toBeVisible();
+  results = await analyzeA11y(page);
+  expect(results.violations).toEqual([]);
+  await page.screenshot({
+    path: testInfo.outputPath(`profiles-laser-form-${testInfo.project.name}.png`),
+    fullPage: true,
+  });
+
+  await page.getByLabel("Profile Name").fill("50% cut");
+  await page.getByRole("button", { name: "Save Profile" }).click();
+
+  await expect(page.getByRole("heading", { name: "50% cut" })).toBeVisible();
+});

@@ -9,13 +9,13 @@ import "./components.css";
 
 export interface NumberFieldProps extends Omit<AriaNumberFieldProps, "children"> {
   label: string;
-  /** Unit shown next to the value, e.g. "mm" or "mm/min" (DESIGN_SYSTEM.md). */
-  unit?: "mm" | "mm/min";
+  /** Unit shown next to the value, e.g. "mm", "mm/min" or "%" (DESIGN_SYSTEM.md). */
+  unit?: "mm" | "mm/min" | "%";
   errorMessage?: string;
   description?: string;
 }
 
-/** Numeric field with an mm or mm/min unit suffix. All lengths/feeds are millimetres internally. */
+/** Numeric field with an mm, mm/min or % unit suffix. All lengths/feeds are millimetres internally. */
 export function NumberField({
   label,
   unit,

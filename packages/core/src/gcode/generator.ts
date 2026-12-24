@@ -1,8 +1,17 @@
 /** Plotter G-code generator with safety checks (C-06). */
 
 import { computeBounds } from "../document/document";
-import { validateMachineProfile, validatePlotterProcessProfile } from "../profiles/schema";
+import {
+  isLaserProcessProfile,
+  validateLaserProcessProfile,
+  validateMachineProfile,
+  validatePlotterProcessProfile,
+  type LaserProcessProfile,
+  type MachineProfile,
+  type PlotterProcessProfile,
+} from "../profiles/schema";
 import type { DialectConfig, GenerateInput, GenerateResult } from "./types";
+import type { Document } from "../document/document";
 
 /** Maximum recursion depth for cubic flattening (guards against stack overflow). */
 const MAX_SUBDIVIDE_DEPTH = 24;
@@ -147,38 +156,23 @@ export function formatNumber(value: number): string {
   return rounded.toFixed(3).replace(/\.?0+$/, "");
 }
 
-/** Generate G-code for a document and profile. */
-export function generateGCode(input: GenerateInput): GenerateResult {
-  const { document, machineProfile, processProfile } = input;
-
-  // Validate both profiles before emitting any G-code: an invalid profile must
-  // never reach the machine.
-  const machineErrors = validateMachineProfile(machineProfile);
-  if (machineErrors.length > 0) {
+/** Checks shared by every machine type: feed within machine max, geometry within work area. */
+function checkCommonConstraints(
+  document: Document,
+  machineProfile: MachineProfile,
+  feeds: { cutFeed: number; travelFeed: number },
+): GenerateResult | null {
+  if (feeds.cutFeed > machineProfile.maxFeed) {
     return invalidResult(
-      `Invalid machine profile: ${machineErrors.map((e) => e.message).join("; ")}`,
+      `Draw feed ${formatNumber(feeds.cutFeed)} exceeds machine max feed ${formatNumber(machineProfile.maxFeed)}`,
     );
   }
-  const processErrors = validatePlotterProcessProfile(processProfile);
-  if (processErrors.length > 0) {
+  if (feeds.travelFeed > machineProfile.maxFeed) {
     return invalidResult(
-      `Invalid process profile: ${processErrors.map((e) => e.message).join("; ")}`,
-    );
-  }
-
-  // Feeds must not exceed the machine's maximum feed rate.
-  if (processProfile.drawFeed > machineProfile.maxFeed) {
-    return invalidResult(
-      `Draw feed ${formatNumber(processProfile.drawFeed)} exceeds machine max feed ${formatNumber(machineProfile.maxFeed)}`,
-    );
-  }
-  if (processProfile.travelFeed > machineProfile.maxFeed) {
-    return invalidResult(
-      `Travel feed ${formatNumber(processProfile.travelFeed)} exceeds machine max feed ${formatNumber(machineProfile.maxFeed)}`,
+      `Travel feed ${formatNumber(feeds.travelFeed)} exceeds machine max feed ${formatNumber(machineProfile.maxFeed)}`,
     );
   }
 
-  // Check bounds first
   const docBounds = computeBounds(document);
   if (docBounds !== null) {
     if (
@@ -201,6 +195,56 @@ export function generateGCode(input: GenerateInput): GenerateResult {
     }
   }
 
+  return null;
+}
+
+/** Generate G-code for a document and profile. Dispatches on the process profile's dialect. */
+export function generateGCode(input: GenerateInput): GenerateResult {
+  const { document, machineProfile, processProfile } = input;
+
+  // Validate both profiles before emitting any G-code: an invalid profile must
+  // never reach the machine.
+  const machineErrors = validateMachineProfile(machineProfile);
+  if (machineErrors.length > 0) {
+    return invalidResult(
+      `Invalid machine profile: ${machineErrors.map((e) => e.message).join("; ")}`,
+    );
+  }
+
+  if (isLaserProcessProfile(processProfile)) {
+    const processErrors = validateLaserProcessProfile(processProfile);
+    if (processErrors.length > 0) {
+      return invalidResult(
+        `Invalid process profile: ${processErrors.map((e) => e.message).join("; ")}`,
+      );
+    }
+    const constraintError = checkCommonConstraints(document, machineProfile, {
+      cutFeed: processProfile.cutFeed,
+      travelFeed: processProfile.travelFeed,
+    });
+    if (constraintError) return constraintError;
+    return generateLaserGCode(document, processProfile);
+  }
+
+  const processErrors = validatePlotterProcessProfile(processProfile);
+  if (processErrors.length > 0) {
+    return invalidResult(
+      `Invalid process profile: ${processErrors.map((e) => e.message).join("; ")}`,
+    );
+  }
+  const constraintError = checkCommonConstraints(document, machineProfile, {
+    cutFeed: processProfile.drawFeed,
+    travelFeed: processProfile.travelFeed,
+  });
+  if (constraintError) return constraintError;
+  return generatePlotterGCode(document, processProfile);
+}
+
+/** Generate plotter G-code: pen up/down dialect (z-axis or servo). */
+function generatePlotterGCode(
+  document: Document,
+  processProfile: PlotterProcessProfile,
+): GenerateResult {
   // Handle empty document
   if (document.paths.length === 0) {
     const dialect = getDialect(processProfile.penControl);
@@ -325,6 +369,116 @@ export function generateGCode(input: GenerateInput): GenerateResult {
 
   return {
     gcode,
+    report: {
+      valid: true,
+      warnings: [],
+      penUpAtStart,
+      penUpAtEnd,
+      penUpBeforeTravel,
+    },
+  };
+}
+
+/** Laser "S" value scale: GRBL's default laser mode max spindle speed. */
+const LASER_S_MAX = 1000;
+
+/** Scale a 0-100% cut power to the GRBL S value used by M3/M4. */
+function laserPowerToS(cutPowerPercent: number): number {
+  return (cutPowerPercent / 100) * LASER_S_MAX;
+}
+
+/** Generate laser G-code: laser on (M4 S<power>) while cutting, off (M5) at start/end/travel. */
+function generateLaserGCode(
+  document: Document,
+  processProfile: LaserProcessProfile,
+): GenerateResult {
+  const laserOff = (): string => "M5";
+  const laserOn = (): string => `M4 S${formatNumber(laserPowerToS(processProfile.cutPower))}`;
+  const dwell = (): string =>
+    processProfile.dwellMs > 0 ? `\nG04 P${(processProfile.dwellMs / 1000).toFixed(3)}` : "";
+
+  // Handle empty document: header, laser off. No separate footer — the laser is already off.
+  if (document.paths.length === 0) {
+    const header = `G21 G90\nF${formatNumber(processProfile.cutFeed)}`;
+    const gcode = `${header}\n${laserOff()}${dwell()}`;
+    return {
+      gcode,
+      report: {
+        valid: true,
+        warnings: [],
+        penUpAtStart: true,
+        penUpAtEnd: true,
+        penUpBeforeTravel: true,
+      },
+    };
+  }
+
+  const lines: string[] = [];
+  lines.push(`G21 G90\nF${formatNumber(processProfile.cutFeed)}`);
+  lines.push(`${laserOff()}${dwell()}`);
+
+  let currentX = 0;
+  let currentY = 0;
+  let laserIsOn = false;
+  const penUpAtStart = true;
+  const penUpBeforeTravel = true;
+
+  for (const path of document.paths) {
+    for (const segment of path.segments) {
+      if (segment.type === "move") {
+        if (laserIsOn) {
+          lines.push(`${laserOff()}${dwell()}`);
+          laserIsOn = false;
+        }
+        lines.push(
+          `G0 F${formatNumber(processProfile.travelFeed)} X${formatNumber(segment.x)} Y${formatNumber(segment.y)}`,
+        );
+        currentX = segment.x;
+        currentY = segment.y;
+      } else if (segment.type === "line") {
+        if (!laserIsOn) {
+          lines.push(`${laserOn()}${dwell()}`);
+          laserIsOn = true;
+        }
+        lines.push(
+          `G1 F${formatNumber(processProfile.cutFeed)} X${formatNumber(segment.x)} Y${formatNumber(segment.y)}`,
+        );
+        currentX = segment.x;
+        currentY = segment.y;
+      } else if (segment.type === "cubic") {
+        const flatSegments = flattenCubic(
+          currentX,
+          currentY,
+          segment.x1,
+          segment.y1,
+          segment.x2,
+          segment.y2,
+          segment.x,
+          segment.y,
+        );
+        if (!laserIsOn) {
+          lines.push(`${laserOn()}${dwell()}`);
+          laserIsOn = true;
+        }
+        for (const pt of flatSegments) {
+          lines.push(
+            `G1 F${formatNumber(processProfile.cutFeed)} X${formatNumber(pt.x)} Y${formatNumber(pt.y)}`,
+          );
+          currentX = pt.x;
+          currentY = pt.y;
+        }
+      }
+    }
+  }
+
+  if (laserIsOn) {
+    lines.push(`${laserOff()}${dwell()}`);
+    laserIsOn = false;
+  }
+  const penUpAtEnd = !laserIsOn;
+
+  return {
+    gcode: lines.join("\n"),
     report: {
       valid: true,
       warnings: [],

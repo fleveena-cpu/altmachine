@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, X } from "lucide-react";
 import { Button, EmptyState, IconButton } from "@altmachine/ui";
-import type { Document, MachineProfile, PlotterProcessProfile } from "@altmachine/core";
+import type {
+  Document,
+  LaserProcessProfile,
+  MachineProfile,
+  PlotterProcessProfile,
+} from "@altmachine/core";
 import { GcodePanel } from "../gcode/GcodePanel";
 import { SendPanel } from "../send/SendPanel";
 
@@ -14,7 +19,7 @@ export interface SendDrawerProps {
   onOpenSettings: () => void;
   document: Document | null;
   machineProfile: MachineProfile | null;
-  processProfile: PlotterProcessProfile | null;
+  processProfile: PlotterProcessProfile | LaserProcessProfile | null;
 }
 
 /** S-03 + S-04 behind "Send to {profile}" (T-18): G-code first, then Send, as two steps of one

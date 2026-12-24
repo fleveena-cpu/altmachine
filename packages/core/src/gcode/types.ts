@@ -1,7 +1,11 @@
 /** G-code generator types and interfaces (C-06). */
 
 import type { Document } from "../document/document";
-import type { MachineProfile, PlotterProcessProfile } from "../profiles/schema";
+import type {
+  LaserProcessProfile,
+  MachineProfile,
+  PlotterProcessProfile,
+} from "../profiles/schema";
 
 /** Report from G-code generation and safety checks. */
 export interface CheckReport {
@@ -11,11 +15,11 @@ export interface CheckReport {
   error?: string;
   /** Warnings detected (e.g., geometry at exact bounds). */
   warnings: string[];
-  /** Whether pen is up at document start. */
+  /** Whether the tool (pen/laser) is safe (up/off) at document start. */
   penUpAtStart: boolean;
-  /** Whether pen is up at document end. */
+  /** Whether the tool (pen/laser) is safe (up/off) at document end. */
   penUpAtEnd: boolean;
-  /** Whether pen is up before every travel move. */
+  /** Whether the tool (pen/laser) is safe (up/off) before every travel move. */
   penUpBeforeTravel: boolean;
   /** Bounds of the generated geometry in mm. */
   geometryBounds?: {
@@ -38,7 +42,7 @@ export interface GenerateResult {
 export interface GenerateInput {
   document: Document;
   machineProfile: MachineProfile;
-  processProfile: PlotterProcessProfile;
+  processProfile: PlotterProcessProfile | LaserProcessProfile;
 }
 
 /** Dialect for G-code generation. */

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  isLaserProcessProfile,
+  validateLaserProcessProfile,
   validateMachineProfile,
   validatePlotterProcessProfile,
+  type LaserProcessProfile,
   type MachineProfile,
   type PlotterProcessProfile,
 } from "./schema";
@@ -133,5 +136,108 @@ describe("validatePlotterProcessProfile", () => {
         message: expect.stringContaining("not be negative"),
       }),
     );
+  });
+});
+
+describe("validateLaserProcessProfile", () => {
+  const validProfile: LaserProcessProfile = {
+    processType: "laser",
+    id: "p1",
+    machineProfileId: "m1",
+    name: "Test Laser Process",
+    cutPower: 50,
+    cutFeed: 100,
+    travelFeed: 500,
+    dwellMs: 0,
+  };
+
+  it("accepts a valid profile", () => {
+    const errors = validateLaserProcessProfile(validProfile);
+    expect(errors).toHaveLength(0);
+  });
+
+  it("rejects empty name", () => {
+    const profile = { ...validProfile, name: "" };
+    const errors = validateLaserProcessProfile(profile);
+    expect(errors).toContainEqual(
+      expect.objectContaining({ field: "name", message: expect.any(String) }),
+    );
+  });
+
+  it("rejects zero cut power", () => {
+    const profile = { ...validProfile, cutPower: 0 };
+    const errors = validateLaserProcessProfile(profile);
+    expect(errors).toContainEqual(
+      expect.objectContaining({ field: "cutPower", message: expect.stringContaining("0 and 100") }),
+    );
+  });
+
+  it("rejects cut power over 100", () => {
+    const profile = { ...validProfile, cutPower: 150 };
+    const errors = validateLaserProcessProfile(profile);
+    expect(errors).toContainEqual(
+      expect.objectContaining({ field: "cutPower", message: expect.stringContaining("0 and 100") }),
+    );
+  });
+
+  it("rejects zero cut feed", () => {
+    const profile = { ...validProfile, cutFeed: 0 };
+    const errors = validateLaserProcessProfile(profile);
+    expect(errors).toContainEqual(
+      expect.objectContaining({ field: "cutFeed", message: expect.stringContaining("positive") }),
+    );
+  });
+
+  it("rejects negative travel feed", () => {
+    const profile = { ...validProfile, travelFeed: -500 };
+    const errors = validateLaserProcessProfile(profile);
+    expect(errors).toContainEqual(
+      expect.objectContaining({
+        field: "travelFeed",
+        message: expect.stringContaining("positive"),
+      }),
+    );
+  });
+
+  it("rejects negative dwell", () => {
+    const profile = { ...validProfile, dwellMs: -10 };
+    const errors = validateLaserProcessProfile(profile);
+    expect(errors).toContainEqual(
+      expect.objectContaining({
+        field: "dwellMs",
+        message: expect.stringContaining("not be negative"),
+      }),
+    );
+  });
+});
+
+describe("isLaserProcessProfile", () => {
+  it("narrows a laser profile", () => {
+    const laser: LaserProcessProfile = {
+      processType: "laser",
+      id: "p1",
+      machineProfileId: "m1",
+      name: "Laser",
+      cutPower: 50,
+      cutFeed: 100,
+      travelFeed: 500,
+      dwellMs: 0,
+    };
+    expect(isLaserProcessProfile(laser)).toBe(true);
+  });
+
+  it("does not narrow a plotter profile", () => {
+    const plotter: PlotterProcessProfile = {
+      id: "p1",
+      machineProfileId: "m1",
+      name: "Plotter",
+      penControl: "z-axis",
+      penUp: 5,
+      penDown: 0,
+      dwellMs: 0,
+      drawFeed: 100,
+      travelFeed: 500,
+    };
+    expect(isLaserProcessProfile(plotter)).toBe(false);
   });
 });

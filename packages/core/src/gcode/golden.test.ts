@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { buildDocument } from "../document/document";
-import type { MachineProfile, PlotterProcessProfile } from "../profiles/schema";
+import type {
+  LaserProcessProfile,
+  MachineProfile,
+  PlotterProcessProfile,
+} from "../profiles/schema";
 import { generateGCode } from "./generator";
 
 // Committed golden fixtures, read through the bundler as raw strings so a drift
@@ -9,12 +13,16 @@ import emptyZaxis from "../../../../fixtures/golden/empty-zaxis.gcode?raw";
 import emptyServo from "../../../../fixtures/golden/empty-servo.gcode?raw";
 import simpleLineZaxis from "../../../../fixtures/golden/simple-line-zaxis.gcode?raw";
 import simpleLineServo from "../../../../fixtures/golden/simple-line-servo.gcode?raw";
+import laserEmpty from "../../../../fixtures/golden/laser-empty.gcode?raw";
+import laserSimpleLine from "../../../../fixtures/golden/laser-simple-line.gcode?raw";
 
 const GOLDEN: Record<string, string> = {
   "empty-zaxis": emptyZaxis,
   "empty-servo": emptyServo,
   "simple-line-zaxis": simpleLineZaxis,
   "simple-line-servo": simpleLineServo,
+  "laser-empty": laserEmpty,
+  "laser-simple-line": laserSimpleLine,
 };
 
 /** Return a committed golden fixture, normalising line endings to LF. */
@@ -54,6 +62,23 @@ const SERVO_PROCESS: PlotterProcessProfile = {
   dwellMs: 0,
   drawFeed: 100,
   travelFeed: 500,
+};
+
+const LASER_MACHINE: MachineProfile = {
+  ...DEFAULT_MACHINE,
+  id: "m2",
+  type: "laser",
+};
+
+const LASER_PROCESS: LaserProcessProfile = {
+  processType: "laser",
+  id: "p3",
+  machineProfileId: "m2",
+  name: "Laser Process",
+  cutPower: 50,
+  cutFeed: 100,
+  travelFeed: 500,
+  dwellMs: 0,
 };
 
 describe("golden file tests", () => {
@@ -228,5 +253,75 @@ describe("golden file tests", () => {
     expect(result.gcode).toMatch(/G1 F100 X10 Y10/);
     expect(result.gcode).toMatch(/G1 F100 X20 Y0/);
     expect(result.gcode).toMatch(/G1 F100 X30 Y10/);
+  });
+
+  it("generates empty document with the laser dialect matching golden file", () => {
+    const doc = buildDocument({
+      sourceName: "empty.svg",
+      sourceUnit: "mm",
+      paths: [],
+    });
+
+    const result = generateGCode({
+      document: doc,
+      machineProfile: LASER_MACHINE,
+      processProfile: LASER_PROCESS,
+    });
+
+    expect(result.gcode).toBe(readGolden("laser-empty"));
+  });
+
+  it("generates simple line with the laser dialect matching golden file", () => {
+    const doc = buildDocument({
+      sourceName: "simple-line.svg",
+      sourceUnit: "mm",
+      paths: [
+        {
+          id: "p1",
+          layer: "default",
+          segments: [
+            { type: "move", x: 10, y: 10 },
+            { type: "line", x: 20, y: 20 },
+          ],
+        },
+      ],
+    });
+
+    const result = generateGCode({
+      document: doc,
+      machineProfile: LASER_MACHINE,
+      processProfile: LASER_PROCESS,
+    });
+
+    expect(result.gcode).toBe(readGolden("laser-simple-line"));
+    expect(result.report.valid).toBe(true);
+    expect(result.report.penUpAtStart).toBe(true);
+    expect(result.report.penUpAtEnd).toBe(true);
+    expect(result.report.penUpBeforeTravel).toBe(true);
+  });
+
+  it("scales laser cut power to the GRBL S value", () => {
+    const doc = buildDocument({
+      sourceName: "power.svg",
+      sourceUnit: "mm",
+      paths: [
+        {
+          id: "p1",
+          layer: "default",
+          segments: [
+            { type: "move", x: 0, y: 0 },
+            { type: "line", x: 10, y: 10 },
+          ],
+        },
+      ],
+    });
+
+    const result = generateGCode({
+      document: doc,
+      machineProfile: LASER_MACHINE,
+      processProfile: { ...LASER_PROCESS, cutPower: 100 },
+    });
+
+    expect(result.gcode).toContain("M4 S1000");
   });
 });
