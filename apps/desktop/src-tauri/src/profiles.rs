@@ -78,6 +78,29 @@ pub struct LaserProcessProfile {
     pub dwell_ms: i32,
 }
 
+/// CNC process profile: spindle, retract/plunge heights and feed settings (R-11).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CncProcessProfile {
+    pub id: String,
+    #[serde(rename = "machineProfileId")]
+    pub machine_profile_id: String,
+    pub name: String,
+    #[serde(rename = "spindleSpeed")]
+    pub spindle_speed: f64, // RPM
+    #[serde(rename = "retractHeight")]
+    pub retract_height: f64, // mm
+    #[serde(rename = "cutDepth")]
+    pub cut_depth: f64, // mm
+    #[serde(rename = "plungeFeed")]
+    pub plunge_feed: f64,
+    #[serde(rename = "cutFeed")]
+    pub cut_feed: f64,
+    #[serde(rename = "travelFeed")]
+    pub travel_feed: f64,
+    #[serde(rename = "dwellMs")]
+    pub dwell_ms: i32,
+}
+
 /// Profile validation error.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProfileValidationError {
@@ -180,6 +203,37 @@ pub fn list_laser_profiles(machine_id: String) -> Result<Vec<LaserProcessProfile
     Ok(profiles)
 }
 
+/// List all CNC process profiles for a given machine profile.
+#[tauri::command]
+pub fn list_cnc_profiles(machine_id: String) -> Result<Vec<CncProcessProfile>, String> {
+    let dir = profiles_dir();
+    if !dir.exists() {
+        return Ok(Vec::new());
+    }
+
+    let mut profiles = Vec::new();
+    for entry in fs::read_dir(&dir).map_err(|e| format!("Failed to read profiles dir: {}", e))? {
+        let entry = entry.map_err(|e| format!("Failed to read entry: {}", e))?;
+        let path = entry.path();
+        if path.extension().is_some_and(|ext| ext == "json")
+            && path
+                .file_stem()
+                .is_some_and(|stem| stem.to_string_lossy().starts_with("cnc-process-"))
+            && let Ok(content) = fs::read_to_string(&path)
+        {
+            match serde_json::from_str::<CncProcessProfile>(&content) {
+                Ok(profile) => {
+                    if profile.machine_profile_id == machine_id {
+                        profiles.push(profile);
+                    }
+                }
+                Err(e) => tracing::warn!("Failed to parse profile {}: {}", path.display(), e),
+            }
+        }
+    }
+    Ok(profiles)
+}
+
 /// Save a machine profile.
 #[tauri::command]
 pub fn save_machine_profile(profile: MachineProfile) -> Result<MachineProfile, String> {
@@ -230,6 +284,22 @@ pub fn save_laser_profile(profile: LaserProcessProfile) -> Result<LaserProcessPr
     Ok(profile)
 }
 
+/// Save a CNC process profile.
+#[tauri::command]
+pub fn save_cnc_profile(profile: CncProcessProfile) -> Result<CncProcessProfile, String> {
+    validate_cnc_profile_internal(&profile)?;
+
+    let dir = profiles_dir();
+    fs::create_dir_all(&dir).map_err(|e| format!("Failed to create profiles dir: {}", e))?;
+
+    let path = dir.join(format!("cnc-process-{}.json", profile.id));
+    let json = serde_json::to_string_pretty(&profile)
+        .map_err(|e| format!("Failed to serialize profile: {}", e))?;
+    fs::write(&path, json).map_err(|e| format!("Failed to write profile: {}", e))?;
+
+    Ok(profile)
+}
+
 /// Delete a machine profile.
 #[tauri::command]
 pub fn delete_machine_profile(profile_id: String) -> Result<(), String> {
@@ -260,6 +330,18 @@ pub fn delete_laser_profile(profile_id: String) -> Result<(), String> {
     validate_profile_id(&profile_id)?;
     let dir = profiles_dir();
     let path = dir.join(format!("laser-process-{}.json", profile_id));
+    if path.exists() {
+        fs::remove_file(&path).map_err(|e| format!("Failed to delete profile: {}", e))?;
+    }
+    Ok(())
+}
+
+/// Delete a CNC process profile.
+#[tauri::command]
+pub fn delete_cnc_profile(profile_id: String) -> Result<(), String> {
+    validate_profile_id(&profile_id)?;
+    let dir = profiles_dir();
+    let path = dir.join(format!("cnc-process-{}.json", profile_id));
     if path.exists() {
         fs::remove_file(&path).map_err(|e| format!("Failed to delete profile: {}", e))?;
     }
@@ -444,6 +526,74 @@ pub fn validate_laser_profile(profile: LaserProcessProfile) -> Result<(), String
     validate_laser_profile_internal(&profile)
 }
 
+fn validate_cnc_profile_internal(profile: &CncProcessProfile) -> Result<(), String> {
+    // Validate ID format first (security-critical)
+    validate_profile_id(&profile.id)?;
+
+    let mut errors = Vec::new();
+
+    if profile.name.trim().is_empty() {
+        errors.push(ProfileValidationError {
+            field: "name".to_string(),
+            message: "Profile name is required".to_string(),
+        });
+    }
+
+    if profile.spindle_speed <= 0.0 {
+        errors.push(ProfileValidationError {
+            field: "spindleSpeed".to_string(),
+            message: "Spindle speed must be positive".to_string(),
+        });
+    }
+
+    if profile.retract_height <= profile.cut_depth {
+        errors.push(ProfileValidationError {
+            field: "retractHeight".to_string(),
+            message: "Retract height must be above the cut depth".to_string(),
+        });
+    }
+
+    if profile.plunge_feed <= 0.0 {
+        errors.push(ProfileValidationError {
+            field: "plungeFeed".to_string(),
+            message: "Plunge feed must be positive".to_string(),
+        });
+    }
+
+    if profile.cut_feed <= 0.0 {
+        errors.push(ProfileValidationError {
+            field: "cutFeed".to_string(),
+            message: "Cut feed must be positive".to_string(),
+        });
+    }
+
+    if profile.travel_feed <= 0.0 {
+        errors.push(ProfileValidationError {
+            field: "travelFeed".to_string(),
+            message: "Travel feed must be positive".to_string(),
+        });
+    }
+
+    if profile.dwell_ms < 0 {
+        errors.push(ProfileValidationError {
+            field: "dwellMs".to_string(),
+            message: "Dwell must not be negative".to_string(),
+        });
+    }
+
+    if !errors.is_empty() {
+        return Err(serde_json::to_string(&errors).unwrap_or_default());
+    }
+
+    Ok(())
+}
+
+/// Validate a CNC process profile and return errors.
+#[tauri::command]
+pub fn validate_cnc_profile(profile: CncProcessProfile) -> Result<(), String> {
+    validate_cnc_profile_internal(&profile)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -555,6 +705,62 @@ mod tests {
         };
 
         let result = validate_laser_profile_internal(&profile);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_validate_cnc_profile_valid() {
+        let profile = CncProcessProfile {
+            id: "p1".to_string(),
+            machine_profile_id: "m1".to_string(),
+            name: "Test".to_string(),
+            spindle_speed: 10000.0,
+            retract_height: 5.0,
+            cut_depth: -2.0,
+            plunge_feed: 100.0,
+            cut_feed: 500.0,
+            travel_feed: 1500.0,
+            dwell_ms: 0,
+        };
+
+        assert!(validate_cnc_profile_internal(&profile).is_ok());
+    }
+
+    #[test]
+    fn test_validate_cnc_profile_retract_below_cut_depth() {
+        let profile = CncProcessProfile {
+            id: "p1".to_string(),
+            machine_profile_id: "m1".to_string(),
+            name: "Test".to_string(),
+            spindle_speed: 10000.0,
+            retract_height: -2.0, // Invalid: at the cut depth, not above it
+            cut_depth: -2.0,
+            plunge_feed: 100.0,
+            cut_feed: 500.0,
+            travel_feed: 1500.0,
+            dwell_ms: 0,
+        };
+
+        let result = validate_cnc_profile_internal(&profile);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_validate_cnc_profile_zero_spindle_speed() {
+        let profile = CncProcessProfile {
+            id: "p1".to_string(),
+            machine_profile_id: "m1".to_string(),
+            name: "Test".to_string(),
+            spindle_speed: 0.0, // Invalid
+            retract_height: 5.0,
+            cut_depth: -2.0,
+            plunge_feed: 100.0,
+            cut_feed: 500.0,
+            travel_feed: 1500.0,
+            dwell_ms: 0,
+        };
+
+        let result = validate_cnc_profile_internal(&profile);
         assert!(result.is_err());
     }
 

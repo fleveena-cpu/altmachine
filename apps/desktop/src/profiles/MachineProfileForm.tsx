@@ -13,11 +13,10 @@ interface MachineProfileFormProps {
   validate: (profile: MachineProfile) => Promise<ProfileValidationError[]>;
 }
 
-// CNC isn't selectable yet (R-11's other half, a separate task); listing it here with no process
-// profile form behind it would let a user create a machine with no way to generate G-code for it.
 const MACHINE_TYPE_OPTIONS = [
   { id: "plotter", label: "Plotter" },
   { id: "laser", label: "Laser" },
+  { id: "cnc", label: "CNC" },
 ];
 
 const CONNECTION_TYPE_OPTIONS = [

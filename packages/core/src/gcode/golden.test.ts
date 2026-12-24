@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildDocument } from "../document/document";
 import type {
+  CncProcessProfile,
   LaserProcessProfile,
   MachineProfile,
   PlotterProcessProfile,
@@ -15,6 +16,8 @@ import simpleLineZaxis from "../../../../fixtures/golden/simple-line-zaxis.gcode
 import simpleLineServo from "../../../../fixtures/golden/simple-line-servo.gcode?raw";
 import laserEmpty from "../../../../fixtures/golden/laser-empty.gcode?raw";
 import laserSimpleLine from "../../../../fixtures/golden/laser-simple-line.gcode?raw";
+import cncEmpty from "../../../../fixtures/golden/cnc-empty.gcode?raw";
+import cncSimpleLine from "../../../../fixtures/golden/cnc-simple-line.gcode?raw";
 
 const GOLDEN: Record<string, string> = {
   "empty-zaxis": emptyZaxis,
@@ -23,6 +26,8 @@ const GOLDEN: Record<string, string> = {
   "simple-line-servo": simpleLineServo,
   "laser-empty": laserEmpty,
   "laser-simple-line": laserSimpleLine,
+  "cnc-empty": cncEmpty,
+  "cnc-simple-line": cncSimpleLine,
 };
 
 /** Return a committed golden fixture, normalising line endings to LF. */
@@ -78,6 +83,27 @@ const LASER_PROCESS: LaserProcessProfile = {
   cutPower: 50,
   cutFeed: 100,
   travelFeed: 500,
+  dwellMs: 0,
+};
+
+const CNC_MACHINE: MachineProfile = {
+  ...DEFAULT_MACHINE,
+  id: "m3",
+  type: "cnc",
+  maxFeed: 2000,
+};
+
+const CNC_PROCESS: CncProcessProfile = {
+  processType: "cnc",
+  id: "p4",
+  machineProfileId: "m3",
+  name: "CNC Process",
+  spindleSpeed: 10000,
+  retractHeight: 5,
+  cutDepth: -2,
+  plungeFeed: 100,
+  cutFeed: 500,
+  travelFeed: 1500,
   dwellMs: 0,
 };
 
@@ -323,5 +349,82 @@ describe("golden file tests", () => {
     });
 
     expect(result.gcode).toContain("M4 S1000");
+  });
+
+  it("generates empty document with the CNC dialect matching golden file", () => {
+    const doc = buildDocument({
+      sourceName: "empty.svg",
+      sourceUnit: "mm",
+      paths: [],
+    });
+
+    const result = generateGCode({
+      document: doc,
+      machineProfile: CNC_MACHINE,
+      processProfile: CNC_PROCESS,
+    });
+
+    expect(result.gcode).toBe(readGolden("cnc-empty"));
+  });
+
+  it("generates simple line with the CNC dialect matching golden file", () => {
+    const doc = buildDocument({
+      sourceName: "simple-line.svg",
+      sourceUnit: "mm",
+      paths: [
+        {
+          id: "p1",
+          layer: "default",
+          segments: [
+            { type: "move", x: 10, y: 10 },
+            { type: "line", x: 20, y: 20 },
+          ],
+        },
+      ],
+    });
+
+    const result = generateGCode({
+      document: doc,
+      machineProfile: CNC_MACHINE,
+      processProfile: CNC_PROCESS,
+    });
+
+    expect(result.gcode).toBe(readGolden("cnc-simple-line"));
+    expect(result.report.valid).toBe(true);
+    expect(result.report.penUpAtStart).toBe(true);
+    expect(result.report.penUpAtEnd).toBe(true);
+    expect(result.report.penUpBeforeTravel).toBe(true);
+  });
+
+  it("CNC retracts before every travel move and plunges only to cut", () => {
+    const doc = buildDocument({
+      sourceName: "multi.svg",
+      sourceUnit: "mm",
+      paths: [
+        {
+          id: "p1",
+          layer: "default",
+          segments: [
+            { type: "move", x: 0, y: 0 },
+            { type: "line", x: 10, y: 0 },
+            { type: "move", x: 20, y: 0 },
+            { type: "line", x: 30, y: 0 },
+          ],
+        },
+      ],
+    });
+
+    const result = generateGCode({
+      document: doc,
+      machineProfile: CNC_MACHINE,
+      processProfile: CNC_PROCESS,
+    });
+
+    expect(result.report.valid).toBe(true);
+    // Retracted before the second travel move, after the first cut.
+    const retractCount = (result.gcode.match(/G0 Z5/g) ?? []).length;
+    expect(retractCount).toBe(3); // initial + before the 2nd travel + final
+    const plungeCount = (result.gcode.match(/G1 Z-2/g) ?? []).length;
+    expect(plungeCount).toBe(2); // once per cut
   });
 });

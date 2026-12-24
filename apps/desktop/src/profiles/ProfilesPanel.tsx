@@ -1,16 +1,22 @@
 import { useState } from "react";
 import { Copy, Pencil, Trash2 } from "lucide-react";
 import { AmDialog, Button, IconButton } from "@altmachine/ui";
-import type { LaserProcessProfile, MachineProfile, PlotterProcessProfile } from "@altmachine/core";
+import type {
+  CncProcessProfile,
+  LaserProcessProfile,
+  MachineProfile,
+  PlotterProcessProfile,
+} from "@altmachine/core";
 import type { UseProfilesActions, UseProfilesState } from "./useProfiles";
 import { MachineProfileForm } from "./MachineProfileForm";
 import { PlotterProfileForm } from "./PlotterProfileForm";
 import { LaserProfileForm } from "./LaserProfileForm";
+import { CncProfileForm } from "./CncProfileForm";
 import styles from "./ProfilesPanel.module.css";
 
-type ViewMode = "list" | "edit-machine" | "edit-plotter" | "edit-laser";
+type ViewMode = "list" | "edit-machine" | "edit-plotter" | "edit-laser" | "edit-cnc";
 
-type PendingDelete = { kind: "machine" | "plotter" | "laser"; id: string };
+type PendingDelete = { kind: "machine" | "plotter" | "laser" | "cnc"; id: string };
 
 export interface ProfilesPanelProps {
   state: UseProfilesState;
@@ -26,6 +32,7 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
     null,
   );
   const [editingLaserProfile, setEditingLaserProfile] = useState<LaserProcessProfile | null>(null);
+  const [editingCncProfile, setEditingCncProfile] = useState<CncProcessProfile | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -129,6 +136,40 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
     setViewMode("edit-laser");
   };
 
+  const handleNewCncProfile = () => {
+    if (!state.selectedMachineId) return;
+    setEditingCncProfile({
+      processType: "cnc",
+      id: newId("process"),
+      machineProfileId: state.selectedMachineId,
+      name: "",
+      spindleSpeed: 10000,
+      retractHeight: 5,
+      cutDepth: -2,
+      plungeFeed: 100,
+      cutFeed: 500,
+      travelFeed: 1500,
+      dwellMs: 0,
+    });
+    setViewMode("edit-cnc");
+  };
+
+  const handleEditCncProfile = (profile: CncProcessProfile) => {
+    setEditingCncProfile(profile);
+    setViewMode("edit-cnc");
+  };
+
+  const handleSaveCncProfile = async (profile: CncProcessProfile) => {
+    await actions.saveCncProfile(profile);
+    setViewMode("list");
+    setEditingCncProfile(null);
+  };
+
+  const handleDuplicateCncProfile = (profile: CncProcessProfile) => {
+    setEditingCncProfile({ ...profile, id: newId("process"), name: `${profile.name} (copy)` });
+    setViewMode("edit-cnc");
+  };
+
   const confirmDelete = async () => {
     if (!pendingDelete) return;
     setActionError(null);
@@ -137,8 +178,10 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
         await actions.deleteMachineProfile(pendingDelete.id);
       } else if (pendingDelete.kind === "plotter") {
         await actions.deletePlotterProfile(pendingDelete.id);
-      } else {
+      } else if (pendingDelete.kind === "laser") {
         await actions.deleteLaserProfile(pendingDelete.id);
+      } else {
+        await actions.deleteCncProfile(pendingDelete.id);
       }
       setPendingDelete(null);
     } catch (e) {
@@ -235,6 +278,26 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
           onSave={handleSaveLaserProfile}
           onCancel={back}
           validate={actions.validateLaserProfile}
+        />
+      </div>
+    );
+  }
+
+  if (viewMode === "edit-cnc" && editingCncProfile) {
+    const back = () => {
+      setViewMode("list");
+      setEditingCncProfile(null);
+    };
+    return (
+      <div className={styles.panel}>
+        <Button className={styles.backButton} onPress={back}>
+          ← Back
+        </Button>
+        <CncProfileForm
+          profile={editingCncProfile}
+          onSave={handleSaveCncProfile}
+          onCancel={back}
+          validate={actions.validateCncProfile}
         />
       </div>
     );
@@ -416,6 +479,67 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
                       icon={Trash2}
                       label="Delete laser profile"
                       onPress={() => setPendingDelete({ kind: "laser", id: profile.id })}
+                    />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {state.selectedMachineId && selectedMachine?.type === "cnc" && (
+        <div className={styles.section}>
+          <div className={styles.header}>
+            <h2>CNC Profiles</h2>
+            <Button variant="primary" onPress={handleNewCncProfile}>
+              + New Process
+            </Button>
+          </div>
+
+          <div className={styles.plotterList}>
+            {state.cncProfiles.length === 0 ? (
+              <p className={styles.empty}>No CNC profiles yet. Create one to get started.</p>
+            ) : (
+              state.cncProfiles.map((profile) => (
+                <div
+                  key={profile.id}
+                  className={`${styles.plotterItem} ${
+                    state.selectedCncId === profile.id ? styles.selected : ""
+                  }`}
+                >
+                  <div className={styles.profileHeader}>
+                    <h3>
+                      <button
+                        type="button"
+                        className={styles.selectName}
+                        aria-pressed={state.selectedCncId === profile.id}
+                        onClick={() => actions.selectCnc(profile.id)}
+                      >
+                        {profile.name}
+                      </button>
+                    </h3>
+                    <span className={styles.penControl}>{profile.spindleSpeed} RPM</span>
+                  </div>
+                  <p className={styles.details}>
+                    Cut: {profile.cutFeed} mm/min | Travel: {profile.travelFeed} mm/min | Retract:{" "}
+                    {profile.retractHeight}mm | Cut depth: {profile.cutDepth}mm
+                  </p>
+                  <div className={styles.actions}>
+                    <IconButton
+                      icon={Pencil}
+                      label="Edit CNC profile"
+                      onPress={() => handleEditCncProfile(profile)}
+                    />
+                    <IconButton
+                      icon={Copy}
+                      label="Duplicate CNC profile"
+                      onPress={() => handleDuplicateCncProfile(profile)}
+                    />
+                    <IconButton
+                      icon={Trash2}
+                      label="Delete CNC profile"
+                      onPress={() => setPendingDelete({ kind: "cnc", id: profile.id })}
                     />
                   </div>
                 </div>

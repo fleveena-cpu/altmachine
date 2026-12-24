@@ -4,6 +4,7 @@ import {
   checkGCode,
   generateGCode,
   type CheckReport,
+  type CncProcessProfile,
   type Document,
   type LaserProcessProfile,
   type MachineProfile,
@@ -17,7 +18,7 @@ import "./gcode.css";
 export interface GcodePanelProps {
   document: Document | null;
   machineProfile: MachineProfile;
-  processProfile: PlotterProcessProfile | LaserProcessProfile;
+  processProfile: PlotterProcessProfile | LaserProcessProfile | CncProcessProfile;
   /** Called when the user sends the current (valid) G-code. */
   onSend?: (gcode: string) => void;
 }

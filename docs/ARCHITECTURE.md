@@ -68,14 +68,18 @@ erDiagram
   DOCUMENT { string id string sourceName string units "always mm" }
   PATH { string id json segments string layer }
   MACHINE_PROFILE { string id string name string type "plotter | laser | cnc" string controller "grbl" json workArea number maxFeed json connection }
-  PROCESS_PROFILE { string id string machineProfileId json settings "plotter: penControl, penUp, penDown, dwell, drawFeed, travelFeed; laser: cutPower, cutFeed, travelFeed, dwell" }
+  PROCESS_PROFILE { string id string machineProfileId json settings "plotter: penControl, penUp, penDown, dwell, drawFeed, travelFeed; laser: cutPower, cutFeed, travelFeed, dwell; cnc: spindleSpeed, retractHeight, cutDepth, plungeFeed, cutFeed, travelFeed, dwell" }
   JOB { string documentHash string gcode bool edited json checkReport }
 ```
 
-Only `plotter` was enabled in M1. T-22 (M2) enables `laser`: a separate `LaserProcessProfile` type
+Only `plotter` was enabled in M1. T-22 (M2) enabled `laser`: a separate `LaserProcessProfile` type
 (not a variant of the plotter one), its own generator/checker dialect dispatched on
 `machineProfile.type`, and its own Tauri commands/storage files (`laser-process-*.json`, alongside
-plotter's unchanged `process-*.json`). `cnc` still exists only in the schema, pending its own task.
+plotter's unchanged `process-*.json`). T-23 (M2) enabled `cnc` likewise: `CncProcessProfile`,
+`cnc-process-*.json`, and a dialect where the spindle stays on for the whole job (M3 once, M5 once)
+while Z height — not the spindle — is what's toggled before every travel move (`G0 Z<retractHeight>`)
+and cut (`G1 Z<cutDepth>`); a spinning tool away from the material isn't the hazard, a plunged one
+travelling through it is.
 
 `DOCUMENT.bounds` is not a stored field: `computeBounds(doc)` in `packages/core` derives it from the current paths on
 every call, so it can never go stale relative to the geometry (D-07).
@@ -90,8 +94,9 @@ coupling (D-08).
 
 - The UI calls Rust only through typed Tauri commands and events. Implemented: `health`,
   `log_frontend_error`; profile commands (T-08; `list_laser_profiles`/`save_laser_profile`/
-  `delete_laser_profile`/`validate_laser_profile` added by T-22, mirroring the plotter ones);
-  `list_ports`/`connect`/`disconnect`/`send_line`/
+  `delete_laser_profile`/`validate_laser_profile` added by T-22, `list_cnc_profiles`/
+  `save_cnc_profile`/`delete_cnc_profile`/`validate_cnc_profile` added by T-23, all mirroring the
+  plotter ones); `list_ports`/`connect`/`disconnect`/`send_line`/
   `save_gcode` (T-11); `start_job`/`hold_job`/`resume_job`/`stop_job`/`query_job_status` with
   progress pushed as a `grbl-job-event` event (T-12). T-13 (S-04 Send panel) wires the UI to these
   existing commands; no further backend commands are planned for the machine link.

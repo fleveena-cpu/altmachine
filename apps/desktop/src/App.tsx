@@ -37,8 +37,10 @@ export default function App() {
   const processProfile =
     machineProfile?.type === "laser"
       ? (profilesState.laserProfiles.find((p) => p.id === profilesState.selectedLaserId) ?? null)
-      : (profilesState.plotterProfiles.find((p) => p.id === profilesState.selectedPlotterId) ??
-        null);
+      : machineProfile?.type === "cnc"
+        ? (profilesState.cncProfiles.find((p) => p.id === profilesState.selectedCncId) ?? null)
+        : (profilesState.plotterProfiles.find((p) => p.id === profilesState.selectedPlotterId) ??
+          null);
 
   const openSettings = useCallback((e?: { target: Element }) => {
     // No event when called programmatically (e.g. SendDrawer's own "Go to Settings" guard

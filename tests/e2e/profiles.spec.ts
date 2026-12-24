@@ -107,3 +107,42 @@ test("profiles: a laser machine profile shows laser process profiles, not plotte
 
   await expect(page.getByRole("heading", { name: "50% cut" })).toBeVisible();
 });
+
+// R-11: a CNC machine profile gets its own process-profile section (spindle speed, retract/cut
+// depth, not pen control or cut power), proving the dialect dispatch covers all three types.
+test("profiles: a CNC machine profile shows CNC process profiles, not plotter ones", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/profiles");
+  await page.getByRole("button", { name: "Create First Machine Profile" }).click();
+  await page.getByLabel("Profile Name").fill("My CNC");
+
+  await page.getByRole("button", { name: "Machine Type" }).click();
+  await page.getByRole("option", { name: "CNC" }).click();
+  let results = await analyzeA11y(page);
+  expect(results.violations).toEqual([]);
+  await page.getByRole("button", { name: "Save Profile" }).click();
+
+  await expect(page.getByRole("heading", { name: "My CNC" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "CNC Profiles" })).toBeVisible();
+  results = await analyzeA11y(page);
+  expect(results.violations).toEqual([]);
+  await page.screenshot({
+    path: testInfo.outputPath(`profiles-cnc-list-${testInfo.project.name}.png`),
+    fullPage: true,
+  });
+
+  await page.getByRole("button", { name: "+ New Process" }).click();
+  await expect(page.getByLabel("Spindle Speed (RPM)")).toBeVisible();
+  results = await analyzeA11y(page);
+  expect(results.violations).toEqual([]);
+  await page.screenshot({
+    path: testInfo.outputPath(`profiles-cnc-form-${testInfo.project.name}.png`),
+    fullPage: true,
+  });
+
+  await page.getByLabel("Profile Name").fill("10k RPM roughing");
+  await page.getByRole("button", { name: "Save Profile" }).click();
+
+  await expect(page.getByRole("heading", { name: "10k RPM roughing" })).toBeVisible();
+});

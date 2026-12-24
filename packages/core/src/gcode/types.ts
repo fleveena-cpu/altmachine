@@ -2,6 +2,7 @@
 
 import type { Document } from "../document/document";
 import type {
+  CncProcessProfile,
   LaserProcessProfile,
   MachineProfile,
   PlotterProcessProfile,
@@ -42,7 +43,7 @@ export interface GenerateResult {
 export interface GenerateInput {
   document: Document;
   machineProfile: MachineProfile;
-  processProfile: PlotterProcessProfile | LaserProcessProfile;
+  processProfile: PlotterProcessProfile | LaserProcessProfile | CncProcessProfile;
 }
 
 /** Dialect for G-code generation. */
