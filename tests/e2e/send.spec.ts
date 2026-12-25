@@ -175,3 +175,55 @@ test("send: disconnect stops a running job and returns to disconnected", async (
   await expect(page.getByText("Disconnected")).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect" })).toBeVisible();
 });
+
+// T-24: manual jog pad, work-position readout (DRO), MDI console — only shown when connected and
+// idle (not during a job), since manual control only makes sense when nothing else is streaming.
+
+test("send: jog pad moves the work position readout", async ({ page }) => {
+  await page.goto("/send");
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("Connected, idle")).toBeVisible();
+
+  // The DRO's first poll already shows 0.000 for all three axes.
+  await expect(page.getByText("0.000").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Jog X+ 1 mm" }).click();
+  // Jog step defaults to 1 mm; the DRO polls on an interval, so wait for it to catch up.
+  await expect(page.getByText("1.000")).toBeVisible();
+
+  await page.getByRole("radio", { name: "10", exact: true }).click();
+  await page.getByRole("button", { name: "Jog Y+ 10 mm" }).click();
+  await expect(page.getByText("10.000")).toBeVisible();
+});
+
+test("send: MDI console sends a command and shows the response", async ({ page }) => {
+  await page.goto("/send");
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("Connected, idle")).toBeVisible();
+
+  await page.getByLabel("MDI command", { exact: true }).fill("$H");
+  await page.getByRole("button", { name: "Send command" }).click();
+
+  await expect(page.getByText("> $H")).toBeVisible();
+  await expect(page.getByText("< ok")).toBeVisible();
+});
+
+test("send: jog pad, DRO and MDI console are hidden while streaming", async ({ page }) => {
+  await page.goto("/send");
+  await page.getByRole("button", { name: "Connect" }).click();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Streaming")).toBeVisible();
+
+  await expect(page.getByRole("button", { name: "Jog X+ 1 mm" })).toBeHidden();
+  await expect(page.getByLabel("MDI command", { exact: true })).toBeHidden();
+});
+
+test("send panel with jog/DRO/MDI has no accessibility violations (WCAG 2.2 AA)", async ({
+  page,
+}) => {
+  await page.goto("/send");
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("Connected, idle")).toBeVisible();
+  const results = await analyzeA11y(page);
+  expect(results.violations).toEqual([]);
+});

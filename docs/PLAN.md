@@ -77,7 +77,7 @@ Overall: **97%**
 |---|---|---|---|
 | M1 MVP | Done | 100 | 17/17 |
 | M2 Features | Done | 100 | 2/2 |
-| M3 Polish | In progress | 80 | 3/4 |
+| M3 Polish | In progress | 86 | 4/5 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
@@ -119,6 +119,7 @@ Overall: **97%**
 | T-21 | Fix undefined CSS custom properties across five stylesheets | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/36 |
 | T-22 | Laser G-code generation | M2 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/37 |
 | T-23 | CNC G-code generation | M2 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/38 |
+| T-24 | Manual jog pad, work-position readout (DRO) and MDI console | M3 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/42 |
 
 <details><summary>T-01 activities</summary>
 
@@ -398,6 +399,20 @@ Overall: **97%**
 | T-23.7 Definition of done verified - evidence: all acceptance criteria met: generateCncGCode traced directly confirms a single M3/M5 pair (spindle on once, off once, never toggled per move, unlike laser) and unconditional retraction before every travel move, at start and at end; checkCncGCode's Z-tracking correctly flags travel-while-plunged and not-retracted-at-end as blocking errors (not warnings), verified by dedicated tests. security-auditor APPROVED (new Tauri commands mirror the already-reviewed plotter/laser ones faithfully; file-prefix collision across process-/laser-process-/cnc-process- verified safe). code-reviewer APPROVED (1 round, no findings; confirmed checkCommonConstraints reused unchanged with no plotter/laser regression, all pre-existing tests pass). ux-reviewer approved with 1 should-fix, applied: Cut Depth field was missing errorMessage wiring (inconsistent with its sibling Retract Height field and every other required field across all three process-profile forms), now fixed. lint/format/typecheck/unit (183, +17 CNC)/full e2e (36/36 both viewports, +1 CNC)/rustfmt/clippy(-D warnings)/cargo test (44, +3 CNC)/build/plan --check all green | Done | 100 | - |
 
 </details>
+
+<details><summary>T-24 activities</summary>
+
+| Activity | Status | % | Steps |
+|---|---|---|---|
+| T-24.1 ipc.ts sendLine wrapper; useSendJob exposes connectionId; position-parsing util + unit tests | Done | 100 | - |
+| T-24.2 JogPad component (direction pad, step selector, fixed feed) | Done | 100 | - |
+| T-24.3 DroReadout component (polling, parsed X/Y/Z display) | Done | 100 | - |
+| T-24.4 MdiConsole component (free-text send + response history) | Done | 100 | - |
+| T-24.5 mocks.ts send_line simulation; e2e tests (jog, DRO, MDI, axe) | Done | 100 | - |
+| T-24.6 Docs: SCREENS.md (S-04 idle-state interactions), ARCHITECTURE.md (C-08 send_line now UI-reachable, D-17), DESIGN_SYSTEM.md if a new base component is needed | Done | 100 | - |
+| T-24.7 Definition of done verified - evidence: all acceptance criteria met: jog pad moves the DRO in the mock and real-protocol sense (confirmed via send.spec.ts and cargo tests); MDI sends a line and shows the response; jog/DRO/MDI are hidden outside connected+idle. security-auditor requested one change (Rust-side `send_line` had no argument validation, the first time it became UI-reachable) — added `validate_send_line` (256-byte cap, rejects embedded control characters except a trailing CR/LF, allows a bare realtime byte like `?`) with 3 new cargo tests; approved the design (jog built-by-construction from fixed values, MDI's trust model matches a serial terminal). code-reviewer requested the security-auditor gate be satisfied (done) plus 2 should-fix nits, both applied (mock jog regex accepts fractional feed; ARCHITECTURE.md notes jog/MDI deliberately bypass checkGCode, matching the serial-terminal trust model). ux-reviewer found 1 must-fix (jog button aria-labels hardcoded "1 step" regardless of the selected step — fixed to interpolate the live step value) and 2 should-fix (raw px literals in jogGrid CSS, replaced with a new `--am-size-icon-button` token shared with IconButton's own size; dead `.mdiInput` CSS removed; added a "Jog" heading to match DRO/MDI's bold section headings). lint/format/typecheck/unit (189, +6 T-24)/full e2e (44/44 both viewports, +6 T-24)/rustfmt/clippy(-D warnings)/cargo test (47, +3 T-24)/build/plan --check all green | Done | 100 | - |
+
+</details>
 <!-- plan:summary:end -->
 
 ## Backlog
@@ -413,11 +428,6 @@ Overall: **97%**
   tasks one at a time via the task loop. Its permanent 5-tab navigation is explicitly NOT adopted —
   stays within T-18's canvas-first layout and on-demand drawers (D-13); these extend the existing
   Send/G-code drawers, not a new nav model.
-  - Manual jog pad + DRO (work-position readout) + MDI console in the Send drawer (S-04). Expands
-    the existing "jogging and homing UI" backlog item with the prototype's specifics: a jog-distance
-    stepper (0.1/1/10/50 mm), an XYZ direction pad, a work-position readout fed by T-12's existing
-    GRBL status polling, and a free-text MDI command line. Needs new machine-link jog commands
-    (GRBL `$J=` jog mode or plain `G0`/`G91` moves) — a C-08 addition.
   - Toolpath playback scrubber: a draggable position indicator over the existing static toolpath
     preview (S-03), showing simulated tool-head position at any point in the generated G-code.
     Front-end only, no backend change.
@@ -490,6 +500,7 @@ Overall: **97%**
 | 2026-12-24 | T-16 (dark mode) started under M3 (owner said "start on M3", chose to skip T-15 for now since no brand assets exist yet); D-15 recorded (OS-driven `prefers-color-scheme` media query, no in-app toggle) |
 | 2026-12-24 | T-17 (icons, motion, reduced motion) started under M3 (owner said "continue with t-17"); D-16 recorded (one global `prefers-reduced-motion` rule instead of per-component opt-in) |
 | 2026-12-25 | Owner pointed at a sibling project's UX prototype (`AltGemMachine/docs/ui_ux_prototype.html`) and asked for similar UX; reviewed and added 8 backlog items (jog/DRO/console, playback scrubber, work-origin picker + frame box, feed/power overrides, FAT32 filename check, custom G-code templates, always-visible E-STOP, per-layer process assignment, WebSocket transport), to be scoped as individual tasks one at a time. Owner confirmed: keep T-18's canvas-first drawer nav (not the prototype's permanent tabs) |
+| 2026-12-25 | T-24 (jog pad, DRO, MDI console) started under M3, the first of the AltGemMachine-review backlog items (owner picked it from a shortlist). Scoping found `send_line` already exists as a tested Rust command, just never wrapped in `ipc.ts` — no new backend command needed, only a thin TS wrapper and new UI; D-17 recorded (single bounded jog move per press, no continuous jog/cancel in v1) |
 
 ## Open questions
 

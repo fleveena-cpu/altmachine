@@ -110,7 +110,11 @@ impl ConnectionManager {
 
     /// Write one line to a connection and read whatever response is available. This is the basic
     /// transport primitive; the grbl streamer builds character-counting flow control on top of it.
+    /// UI-reachable since T-24 (the MDI console), so `line` is validated here, not just by the
+    /// frontend: a single realtime byte like `?` is allowed, but embedded control characters or an
+    /// oversized line are rejected before anything reaches the machine.
     pub fn send_line(&self, id: &str, line: &str) -> Result<String, String> {
+        validate_send_line(line)?;
         let handle = self.handle(id)?;
         let mut transport = handle
             .lock()
@@ -131,6 +135,28 @@ impl ConnectionManager {
 
 /// How many times `send_line` polls for a response before giving up (each read has its own timeout).
 const READ_POLLS: usize = 20;
+
+/// Longest line `send_line` accepts, in bytes. Generous for any real G-code/GRBL command line,
+/// bounds memory and write size from a malformed or hostile caller.
+const MAX_SEND_LINE_LEN: usize = 256;
+
+/// Validate a line before it reaches the machine. Rejects anything over the length cap and any
+/// embedded control character, except a single trailing `\r` and/or `\n` (a normal line ending) —
+/// a bare realtime byte like `?` has no line ending and is still accepted, since it is itself a
+/// printable character, not a control byte.
+fn validate_send_line(line: &str) -> Result<(), String> {
+    if line.is_empty() {
+        return Err("Line must not be empty".to_string());
+    }
+    if line.len() > MAX_SEND_LINE_LEN {
+        return Err(format!("Line exceeds the {MAX_SEND_LINE_LEN}-byte limit"));
+    }
+    let body = line.trim_end_matches(['\r', '\n']);
+    if body.chars().any(|c| c.is_control()) {
+        return Err("Line must not contain embedded control characters".to_string());
+    }
+    Ok(())
+}
 
 /// Open a transport for the given configuration (no registry involved; used by `connect` and tests).
 pub fn open_transport(config: ConnectionConfig) -> Result<Box<dyn Transport>, String> {
@@ -248,5 +274,28 @@ mod tests {
         assert_eq!(response, "ok\n");
         assert!(manager.send_line("conn-nope", "x").is_err());
         server.join().unwrap();
+    }
+
+    #[test]
+    fn validate_send_line_accepts_normal_lines_and_a_bare_realtime_byte() {
+        assert!(validate_send_line("G0 X0\n").is_ok());
+        assert!(validate_send_line("$J=G91 G21 X1 F500\n").is_ok());
+        assert!(validate_send_line("?").is_ok()); // GRBL's realtime status query, no line ending
+        assert!(validate_send_line("G0 X0\r\n").is_ok());
+    }
+
+    #[test]
+    fn validate_send_line_rejects_empty_and_oversized_lines() {
+        assert!(validate_send_line("").is_err());
+        let too_long = "G0 X0".repeat(100);
+        assert!(validate_send_line(&too_long).is_err());
+    }
+
+    #[test]
+    fn validate_send_line_rejects_embedded_control_characters() {
+        // A second newline in the middle, not just at the end, is a hidden second line.
+        assert!(validate_send_line("G0 X0\nG0 Y0\n").is_err());
+        assert!(validate_send_line("G0 X0\x00").is_err());
+        assert!(validate_send_line("G0 X0\x1b[31m").is_err()); // an ANSI escape sequence
     }
 }

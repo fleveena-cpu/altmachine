@@ -103,6 +103,15 @@ export function queryJobStatus(jobId: string): Promise<void> {
   return invoke<void>("query_job_status", { jobId });
 }
 
+/**
+ * Write a line to an open connection (no job involved) and return whatever reply arrives within
+ * the backend's poll window. Used outside a streaming job: a GRBL status query (`?`), a jog
+ * command (`$J=...`), or a manual MDI line (T-24).
+ */
+export function sendLine(connectionId: string, line: string): Promise<string> {
+  return invoke<string>("send_line", { id: connectionId, line });
+}
+
 /** Mirrors the Rust `StreamEvent` enum (adjacently tagged: `{ type, data }`). */
 export type StreamEvent =
   | { type: "sent"; data: { line: number } }
