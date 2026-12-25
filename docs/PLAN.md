@@ -405,9 +405,40 @@ Overall: **97%**
 - M2: R-10 image to vector (own task, tracer decided as imagetracerjs per D-14), R-12 test patterns
   (depends on plotter/laser/cnc generation existing, now all three Done: T-09 plotter, T-22 laser,
   T-23 CNC).
-- Later: more import formats (PDF, AI, EPS), Marlin and Ruida, jogging and homing UI, code signing, auto-update,
+- Later: more import formats (PDF, AI, EPS), Marlin and Ruida, code signing, auto-update,
   macOS build, translations, opt-in error reporting.
 - Polish ideas found during M1 go here tagged "polish".
+- From reviewing a sibling project's UI/UX prototype (`AltGemMachine/docs/ui_ux_prototype.html`,
+  owner directive 2026-12-25): several ideas it has that AltMachine doesn't, to become their own
+  tasks one at a time via the task loop. Its permanent 5-tab navigation is explicitly NOT adopted —
+  stays within T-18's canvas-first layout and on-demand drawers (D-13); these extend the existing
+  Send/G-code drawers, not a new nav model.
+  - Manual jog pad + DRO (work-position readout) + MDI console in the Send drawer (S-04). Expands
+    the existing "jogging and homing UI" backlog item with the prototype's specifics: a jog-distance
+    stepper (0.1/1/10/50 mm), an XYZ direction pad, a work-position readout fed by T-12's existing
+    GRBL status polling, and a free-text MDI command line. Needs new machine-link jog commands
+    (GRBL `$J=` jog mode or plain `G0`/`G91` moves) — a C-08 addition.
+  - Toolpath playback scrubber: a draggable position indicator over the existing static toolpath
+    preview (S-03), showing simulated tool-head position at any point in the generated G-code.
+    Front-end only, no backend change.
+  - 9-point work-origin picker and a "Frame Box" dry-run (rapid-move the bounding box before the
+    real job, so the operator can check clearance) in the Send drawer.
+  - Feed-rate and spindle/laser-power override sliders, adjustable mid-job. GRBL supports real-time
+    override bytes (0x90-0x9D); needs machine-link support (extends T-12's streamer) plus Send UI.
+  - FAT32 8.3 filename validation for SD export (S-04's "Save for SD" flow) — contained, pure
+    validation logic, no data-model change.
+  - Custom header/footer G-code template text per process profile, injected into generated G-code.
+    A process-profile schema and generator change (C-05/C-06).
+  - An always-visible E-STOP control. Needs its own placement decision: the point of an E-STOP is
+    instant reachability regardless of what's open, so it likely belongs in the floating toolbar
+    (visible with no drawer open) rather than inside the Send drawer — a UX decision for its task.
+  - Per-layer process assignment (each imported layer/pen gets its own process profile, not one
+    profile for the whole document). Document model (C-02) already stores a `layer` string per
+    path, but the generator (C-06) only ever takes one process profile for the whole document today.
+    This is a real C-02/C-06 data-flow change, not just a UI addition — needs a decision entry
+    before implementation, per the architecture rules.
+  - A WebSocket transport alongside the existing serial/TCP (C-08) — a new transport type, needs its
+    own decision entry (parallel to D-11/D-12's transport decisions).
 - Bug: Edit mode preserves pan/zoom across edits (so the view doesn't jump mid-edit) but has no
   way to refit the view afterward (unlike View mode's `F` key) — repeated "Scale up" on a selection
   eventually grows the geometry past the fixed, preserved viewport, with no way back to seeing it
@@ -458,6 +489,7 @@ Overall: **97%**
 | 2026-12-24 | T-23 added under M2 (owner said "continue" after T-22 merged, direct conversation): completes R-11 with CNC G-code generation (spindle on once for the whole job, Z retract/plunge toggled per move instead of the spindle) |
 | 2026-12-24 | T-16 (dark mode) started under M3 (owner said "start on M3", chose to skip T-15 for now since no brand assets exist yet); D-15 recorded (OS-driven `prefers-color-scheme` media query, no in-app toggle) |
 | 2026-12-24 | T-17 (icons, motion, reduced motion) started under M3 (owner said "continue with t-17"); D-16 recorded (one global `prefers-reduced-motion` rule instead of per-component opt-in) |
+| 2026-12-25 | Owner pointed at a sibling project's UX prototype (`AltGemMachine/docs/ui_ux_prototype.html`) and asked for similar UX; reviewed and added 8 backlog items (jog/DRO/console, playback scrubber, work-origin picker + frame box, feed/power overrides, FAT32 filename check, custom G-code templates, always-visible E-STOP, per-layer process assignment, WebSocket transport), to be scoped as individual tasks one at a time. Owner confirmed: keep T-18's canvas-first drawer nav (not the prototype's permanent tabs) |
 
 ## Open questions
 
