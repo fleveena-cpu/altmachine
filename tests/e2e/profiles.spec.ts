@@ -93,7 +93,7 @@ test("profiles: a laser machine profile shows laser process profiles, not plotte
     fullPage: true,
   });
 
-  await page.getByRole("button", { name: "+ New Process" }).click();
+  await page.getByRole("button", { name: "New Process" }).click();
   await expect(page.getByLabel("Cut Power (%)")).toBeVisible();
   results = await analyzeA11y(page);
   expect(results.violations).toEqual([]);
@@ -132,7 +132,7 @@ test("profiles: a CNC machine profile shows CNC process profiles, not plotter on
     fullPage: true,
   });
 
-  await page.getByRole("button", { name: "+ New Process" }).click();
+  await page.getByRole("button", { name: "New Process" }).click();
   await expect(page.getByLabel("Spindle Speed (RPM)")).toBeVisible();
   results = await analyzeA11y(page);
   expect(results.violations).toEqual([]);

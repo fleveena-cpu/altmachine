@@ -80,6 +80,9 @@
   background: var(--am-color-surface);
 }
 .am-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--am-space-2);
   font: inherit;
   padding: var(--am-space-2) var(--am-space-4);
   border-radius: var(--am-radius-md);

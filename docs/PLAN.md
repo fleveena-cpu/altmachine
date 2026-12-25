@@ -71,13 +71,13 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **94%**
+Overall: **97%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
 | M1 MVP | Done | 100 | 17/17 |
 | M2 Features | Done | 100 | 2/2 |
-| M3 Polish | In progress | 60 | 2/4 |
+| M3 Polish | In progress | 80 | 3/4 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
@@ -112,7 +112,7 @@ Overall: **94%**
 | T-14 | Core-journey e2e: open SVG to send to mocked GRBL, with axe and screenshots | M1 | main (test-writer) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/32 |
 | T-15 | Brand palette, typography and logo | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
 | T-16 | Dark mode | M3 | main (ux-reviewer) | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/39 |
-| T-17 | Icons, motion and micro-interactions | M3 | main (ux-reviewer) | Not started | 0 | 0/3 | - | - |
+| T-17 | Icons, motion and micro-interactions | M3 | main (ux-reviewer) | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/40 |
 | T-18 | Canvas-first Workspace redesign: settings gear + Send-to-profile drawers | M3 | main | Done | 100 | 6/6 | - | https://github.com/fleveena-cpu/altmachine/pull/33 |
 | T-19 | Fix Edit canvas and toolpath preview rendering as fully blank | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/34 |
 | T-20 | Fix PaperScope/View leak across all three canvas components | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/35 |
@@ -322,9 +322,9 @@ Overall: **94%**
 
 | Activity | Status | % | Steps |
 |---|---|---|---|
-| T-17.1 Icon pass across toolbar and panels | Not started | 0 | - |
-| T-17.2 Transitions with prefers-reduced-motion support | Not started | 0 | - |
-| T-17.3 Definition of done verified - evidence: | Not started | 0 | - |
+| T-17.1 Icon pass across toolbar and panels | Done | 100 | - |
+| T-17.2 Transitions with prefers-reduced-motion support | Done | 100 | - |
+| T-17.3 Definition of done verified - evidence: code-reviewer requested changes (1 round: EditToolbar.tsx's 8 nudge/scale/rotate buttons missed by the first icon-pass audit, fixed, re-reviewed and APPROVED — confirmed no literal glyphs remain anywhere in interactive button text repo-wide, accessible names preserved and unambiguous for the icon-only nudge buttons and the dual icon+text Scale/Rotate pairs). ux-reviewer APPROVED (confirmed decorative icon is aria-hidden with no redundant AT announcement, visually verified the Back button renders correctly via screenshot, confirmed the reduced-motion spinner freezes to a clean static ring rather than a broken half-rotated frame). lint/format/typecheck/unit (183)/full e2e (40/40 both viewports)/build/plan --check all green | Done | 100 | - |
 
 </details>
 
@@ -414,6 +414,11 @@ Overall: **94%**
   short of leaving and re-entering Edit mode. Found during T-20 while stress-testing the PaperScope
   leak fix (ruled out as the leak's cause: shrinking never reproduces it, only growing past the
   fixed view). A real, pre-existing UX gap, not fixed in T-20.
+- Polish: `DiagnosticsPanel.tsx` renders its check list's status with literal `✓`/`✕` characters
+  rather than Lucide icons, inconsistent with `StatusBadge`'s own `✓`/`✕`/`!`/`•` (which are
+  `aria-hidden` and always paired with visible text, so not a defect, just a non-icon-library
+  glyph). Found by code-reviewer during T-17's icon pass; out of scope there (T-17.1 was scoped to
+  interactive buttons, not a status list), flagged here for a future pass.
 
 ## Decision log
 
@@ -452,6 +457,7 @@ Overall: **94%**
 | 2026-12-24 | T-22 added under M2 (owner approved starting M2, direct conversation): R-11 split into T-22 (laser G-code generation) and a future CNC task, kept as separate PRs per machine-type dialect |
 | 2026-12-24 | T-23 added under M2 (owner said "continue" after T-22 merged, direct conversation): completes R-11 with CNC G-code generation (spindle on once for the whole job, Z retract/plunge toggled per move instead of the spindle) |
 | 2026-12-24 | T-16 (dark mode) started under M3 (owner said "start on M3", chose to skip T-15 for now since no brand assets exist yet); D-15 recorded (OS-driven `prefers-color-scheme` media query, no in-app toggle) |
+| 2026-12-24 | T-17 (icons, motion, reduced motion) started under M3 (owner said "continue with t-17"); D-16 recorded (one global `prefers-reduced-motion` rule instead of per-component opt-in) |
 
 ## Open questions
 

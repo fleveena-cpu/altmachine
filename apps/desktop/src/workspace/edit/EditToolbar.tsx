@@ -1,3 +1,13 @@
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Minus,
+  Plus,
+  RotateCcw,
+  RotateCw,
+} from "lucide-react";
 import { Button } from "@altmachine/ui";
 import styles from "./edit.module.css";
 
@@ -49,38 +59,62 @@ export function EditToolbar({
         |
       </span>
 
-      <Button onPress={() => onNudge(-1, 0)} isDisabled={!hasSelection} aria-label="Move left 1 mm">
-        ←
-      </Button>
-      <Button onPress={() => onNudge(1, 0)} isDisabled={!hasSelection} aria-label="Move right 1 mm">
-        →
-      </Button>
-      <Button onPress={() => onNudge(0, -1)} isDisabled={!hasSelection} aria-label="Move up 1 mm">
-        ↑
-      </Button>
-      <Button onPress={() => onNudge(0, 1)} isDisabled={!hasSelection} aria-label="Move down 1 mm">
-        ↓
-      </Button>
+      <Button
+        icon={ArrowLeft}
+        onPress={() => onNudge(-1, 0)}
+        isDisabled={!hasSelection}
+        aria-label="Move left 1 mm"
+      />
+      <Button
+        icon={ArrowRight}
+        onPress={() => onNudge(1, 0)}
+        isDisabled={!hasSelection}
+        aria-label="Move right 1 mm"
+      />
+      <Button
+        icon={ArrowUp}
+        onPress={() => onNudge(0, -1)}
+        isDisabled={!hasSelection}
+        aria-label="Move up 1 mm"
+      />
+      <Button
+        icon={ArrowDown}
+        onPress={() => onNudge(0, 1)}
+        isDisabled={!hasSelection}
+        aria-label="Move down 1 mm"
+      />
 
-      <Button onPress={() => onScale(1.1)} isDisabled={!hasSelection} aria-label="Scale up 10%">
-        Scale +
-      </Button>
-      <Button onPress={() => onScale(0.9)} isDisabled={!hasSelection} aria-label="Scale down 10%">
-        Scale −
+      <Button
+        icon={Plus}
+        onPress={() => onScale(1.1)}
+        isDisabled={!hasSelection}
+        aria-label="Scale up 10%"
+      >
+        Scale
       </Button>
       <Button
+        icon={Minus}
+        onPress={() => onScale(0.9)}
+        isDisabled={!hasSelection}
+        aria-label="Scale down 10%"
+      >
+        Scale
+      </Button>
+      <Button
+        icon={RotateCcw}
         onPress={() => onRotate(-15)}
         isDisabled={!hasSelection}
         aria-label="Rotate 15 degrees counter-clockwise"
       >
-        Rotate ⟲
+        Rotate
       </Button>
       <Button
+        icon={RotateCw}
         onPress={() => onRotate(15)}
         isDisabled={!hasSelection}
         aria-label="Rotate 15 degrees clockwise"
       >
-        Rotate ⟳
+        Rotate
       </Button>
       <Button onPress={onDelete} isDisabled={!hasSelection}>
         Delete

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { AmDialog, Button, IconButton } from "@altmachine/ui";
 import type {
   CncProcessProfile,
@@ -214,7 +214,7 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
             Profiles store your machine settings and process parameters. Let's create a machine
             profile first.
           </p>
-          <Button variant="primary" onPress={handleNewMachineProfile}>
+          <Button variant="primary" icon={Plus} onPress={handleNewMachineProfile}>
             Create First Machine Profile
           </Button>
         </div>
@@ -229,8 +229,8 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
     };
     return (
       <div className={styles.panel}>
-        <Button className={styles.backButton} onPress={back}>
-          ← Back
+        <Button className={styles.backButton} icon={ArrowLeft} onPress={back}>
+          Back
         </Button>
         <MachineProfileForm
           profile={editingMachineProfile}
@@ -250,8 +250,8 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
     };
     return (
       <div className={styles.panel}>
-        <Button className={styles.backButton} onPress={back}>
-          ← Back
+        <Button className={styles.backButton} icon={ArrowLeft} onPress={back}>
+          Back
         </Button>
         <PlotterProfileForm
           profile={editingPlotterProfile}
@@ -270,8 +270,8 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
     };
     return (
       <div className={styles.panel}>
-        <Button className={styles.backButton} onPress={back}>
-          ← Back
+        <Button className={styles.backButton} icon={ArrowLeft} onPress={back}>
+          Back
         </Button>
         <LaserProfileForm
           profile={editingLaserProfile}
@@ -290,8 +290,8 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
     };
     return (
       <div className={styles.panel}>
-        <Button className={styles.backButton} onPress={back}>
-          ← Back
+        <Button className={styles.backButton} icon={ArrowLeft} onPress={back}>
+          Back
         </Button>
         <CncProfileForm
           profile={editingCncProfile}
@@ -313,8 +313,8 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
 
       <div className={styles.header}>
         <h2>Machine Profiles</h2>
-        <Button variant="primary" onPress={handleNewMachineProfile}>
-          + New Machine
+        <Button variant="primary" icon={Plus} onPress={handleNewMachineProfile}>
+          New Machine
         </Button>
       </div>
 
@@ -370,8 +370,8 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
         <div className={styles.section}>
           <div className={styles.header}>
             <h2>Plotter Profiles</h2>
-            <Button variant="primary" onPress={handleNewPlotterProfile}>
-              + New Process
+            <Button variant="primary" icon={Plus} onPress={handleNewPlotterProfile}>
+              New Process
             </Button>
           </div>
 
@@ -431,8 +431,8 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
         <div className={styles.section}>
           <div className={styles.header}>
             <h2>Laser Profiles</h2>
-            <Button variant="primary" onPress={handleNewLaserProfile}>
-              + New Process
+            <Button variant="primary" icon={Plus} onPress={handleNewLaserProfile}>
+              New Process
             </Button>
           </div>
 
@@ -492,8 +492,8 @@ export function ProfilesPanel({ state, actions }: ProfilesPanelProps) {
         <div className={styles.section}>
           <div className={styles.header}>
             <h2>CNC Profiles</h2>
-            <Button variant="primary" onPress={handleNewCncProfile}>
-              + New Process
+            <Button variant="primary" icon={Plus} onPress={handleNewCncProfile}>
+              New Process
             </Button>
           </div>
 

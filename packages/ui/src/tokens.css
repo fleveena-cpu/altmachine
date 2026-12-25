@@ -98,3 +98,18 @@ body {
   outline: 3px solid var(--am-color-focus);
   outline-offset: 2px;
 }
+
+/* T-17: every transition and animation in the app (current and future) is cut to effectively
+ * nothing when the OS asks for reduced motion, rather than special-casing each one. The loading
+ * spinner's state is still conveyed by its aria-label text, so stopping its spin loses no
+ * information. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
