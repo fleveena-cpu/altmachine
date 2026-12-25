@@ -27,12 +27,29 @@ on-primary would fail contrast if reused as button text on top of that same blue
 `tests/e2e/darkmode.spec.ts`: axe clean on the full component gallery and the empty workspace at
 both supported sizes, with `page.emulateMedia({ colorScheme: "dark" })`.
 
+## Motion (T-17)
+
+A single global rule in `tokens.css` — `@media (prefers-reduced-motion: reduce)` cutting every
+`animation-duration`/`transition-duration` to `0.01ms` and `animation-iteration-count` to `1` — covers
+every current and future transition/animation, rather than each component opting in individually.
+The loading spinner's state is still conveyed by its `aria-label` text, so stopping its spin loses no
+information. Verified by `tests/e2e/reducedmotion.spec.ts`.
+
+## Icons (T-17)
+
+`Button` gained an optional `icon` prop (a decorative leading icon; the button's text stays its
+accessible name). Used on `ProfilesPanel`'s "New Machine"/"New Process" and "Back" actions, which
+previously used literal `+`/`←` characters — now Lucide `Plus`/`ArrowLeft`, consistent with every
+other action already using Lucide icons (`IconButton`, `SendDrawer`'s back/close). The View/Edit
+`ToggleGroup` stays text-only, per T-18's original rationale (clearer than an icon metaphor for a
+single current consumer); revisited here and still holds.
+
 ## Base components
 
 | Component                           | Status | Use when                                                                                                                                                                       |
 | ----------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | PageShell                           | Done   | The app layout: header, main canvas, collapsible side panel, status bar                                                                                                        |
-| Button                              | Done   | Any action. `primary` for the main action of a panel, otherwise `secondary`                                                                                                    |
+| Button                              | Done   | Any action. `primary` for the main action of a panel, otherwise `secondary`. Optional `icon` prop (T-17) adds a decorative leading icon next to the text                       |
 | StatusBadge                         | Done   | Any status. Always symbol + text, never colour alone                                                                                                                           |
 | EmptyState                          | Done   | A panel or the canvas with nothing to show yet                                                                                                                                 |
 | Panel                               | Done   | A titled section in the side panel                                                                                                                                             |
@@ -60,6 +77,6 @@ and excluded from the production bundle (see apps/desktop/src/main.tsx).
 
 ## Deferred to M3 Polish
 
-Brand palette, typography and logo; illustrations; motion and micro-interactions; pixel refinement.
-Dark mode is done (T-16).
+Brand palette, typography and logo; illustrations; pixel refinement.
+Dark mode (T-16) and the icon pass + reduced-motion support (T-17) are done.
 Not polish (fix in M1 as bugs): unreadable text, broken layout at a supported size, failed axe check, missing state, confusing flow.

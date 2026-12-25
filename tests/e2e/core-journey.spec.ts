@@ -43,7 +43,7 @@ async function createProfile(page: Page, machineName: string, processName: strin
   await page.getByRole("button", { name: "Create First Machine Profile" }).click();
   await page.getByLabel("Profile Name").fill(machineName);
   await page.getByRole("button", { name: "Save Profile" }).click();
-  await page.getByRole("button", { name: "+ New Process" }).click();
+  await page.getByRole("button", { name: "New Process" }).click();
   await page.getByLabel("Profile Name").fill(processName);
   await page.getByRole("button", { name: "Save Profile" }).click();
 }
