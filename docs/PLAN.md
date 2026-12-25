@@ -119,7 +119,7 @@ Overall: **97%**
 | T-21 | Fix undefined CSS custom properties across five stylesheets | M1 | main | Done | 100 | 3/3 | - | https://github.com/fleveena-cpu/altmachine/pull/36 |
 | T-22 | Laser G-code generation | M2 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/37 |
 | T-23 | CNC G-code generation | M2 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/38 |
-| T-24 | Manual jog pad, work-position readout (DRO) and MDI console | M3 | main | Done | 100 | 7/7 | - | - |
+| T-24 | Manual jog pad, work-position readout (DRO) and MDI console | M3 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/42 |
 
 <details><summary>T-01 activities</summary>
 
