@@ -3,6 +3,9 @@ import { Button, ProgressBar, StatusBadge, Toast, ToastRegion } from "@altmachin
 import type { MachineProfile } from "@altmachine/core";
 import { saveGcodeAs } from "../lib/ipc";
 import { useSendJob } from "./useSendJob";
+import { JogPad } from "./JogPad";
+import { DroReadout } from "./DroReadout";
+import { MdiConsole } from "./MdiConsole";
 import styles from "./send.module.css";
 
 export interface SendPanelProps {
@@ -120,6 +123,14 @@ export function SendPanel({ machineProfile, gcode }: SendPanelProps) {
           >
             Send
           </Button>
+        </div>
+      )}
+
+      {job.connectionPhase === "connected" && job.job.kind === "idle" && job.connectionId && (
+        <div className={styles.manualControls}>
+          <JogPad connectionId={job.connectionId} maxFeed={machineProfile.maxFeed} />
+          <DroReadout connectionId={job.connectionId} />
+          <MdiConsole connectionId={job.connectionId} />
         </div>
       )}
 

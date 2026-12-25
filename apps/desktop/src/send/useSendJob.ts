@@ -39,6 +39,9 @@ export interface SendJobState {
   ports: PortInfo[];
   job: JobPhase;
   progress: { total: number; acked: number };
+  /** The open connection's id, for manual (non-job) sends like jog/DRO/MDI (T-24). Null unless
+   * `connectionPhase === "connected"`. */
+  connectionId: string | null;
   connect: () => Promise<void>;
   disconnect: () => Promise<void>;
   refreshPorts: () => Promise<void>;
@@ -72,6 +75,7 @@ export function useSendJob(profile: MachineProfile): SendJobState {
   const [ports, setPorts] = useState<PortInfo[]>([]);
   const [job, setJob] = useState<JobPhase>({ kind: "idle" });
   const [progress, setProgress] = useState({ total: 0, acked: 0 });
+  const [connectionId, setConnectionId] = useState<string | null>(null);
 
   const connectionIdRef = useRef<string | null>(null);
   const jobIdRef = useRef<string | null>(null);
@@ -113,6 +117,7 @@ export function useSendJob(profile: MachineProfile): SendJobState {
     try {
       const id = await ipcConnect(toConnectionConfig(profile));
       connectionIdRef.current = id;
+      setConnectionId(id);
       setConnectionPhase("connected");
     } catch (e) {
       setConnectionPhase(
@@ -125,6 +130,7 @@ export function useSendJob(profile: MachineProfile): SendJobState {
   const disconnectAction = useCallback(async () => {
     const id = connectionIdRef.current;
     connectionIdRef.current = null;
+    setConnectionId(null);
     jobIdRef.current = null;
     unlistenRef.current?.();
     unlistenRef.current = null;
@@ -223,6 +229,7 @@ export function useSendJob(profile: MachineProfile): SendJobState {
     ports,
     job,
     progress,
+    connectionId,
     connect: connectAction,
     disconnect: disconnectAction,
     refreshPorts,

@@ -152,8 +152,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--am-size-icon-button);
+  height: var(--am-size-icon-button);
   padding: 0;
   border-radius: var(--am-radius-md);
   border: 1px solid var(--am-color-border);

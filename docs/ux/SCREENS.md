@@ -59,8 +59,12 @@ Purpose: connect to the machine and stream, or save for SD.
 States: no profile yet, no ports found (driver hint; on Linux the `dialout` hint), disconnected, connecting,
 connected idle, streaming with %, on hold, alarm, done, connection lost mid-job (line reached shown).
 Stop and feed hold have keyboard shortcuts and are always one click away while streaming.
+The connected-idle state (only, since nothing else should share the connection) also shows a manual
+jog pad (step 0.1/1/10/50 mm, XYZ direction buttons, one bounded `$J=` move per press, no
+continuous jog), a work-position readout (DRO, polling GRBL's status report every second), and an
+MDI console (free-text command, response history) — T-24.
 Reached via the Send drawer (step 2, after G-code, T-18). See S-03 for the "no profile yet" state.
-Tasks: T-13, T-18.
+Tasks: T-13, T-18, T-24.
 
 ## S-05 Diagnostics
 

@@ -38,6 +38,8 @@ export function installMocks(): void {
   // mirrors the real backend's events closely enough for the Send panel's e2e tests.
   let connectionCounter = 0;
   let jobCounter = 0;
+  // T-24: simulated machine position, moved by jog commands and reported back on a status query.
+  const position = { x: 0, y: 0, z: 0 };
   const jobs = new Map<string, MockJob>();
 
   // Generous enough that e2e tests have a comfortable window to click Hold/Stop mid-stream even
@@ -260,6 +262,20 @@ export function installMocks(): void {
         return null;
       }
       if (cmd === "query_job_status") return null;
+
+      if (cmd === "send_line") {
+        const line = String(a.line ?? "").trim();
+        if (line === "?") {
+          return `<Idle|WPos:${position.x.toFixed(3)},${position.y.toFixed(3)},${position.z.toFixed(3)}|FS:0,0>`;
+        }
+        const jog = /^\$J=G91 G21 ([XYZ])(-?[\d.]+) F[\d.]+$/.exec(line);
+        if (jog) {
+          const axis = jog[1].toLowerCase() as "x" | "y" | "z";
+          position[axis] += Number(jog[2]);
+          return "ok";
+        }
+        return "ok";
+      }
 
       throw new Error(`Unmocked command: ${cmd}`);
     },
