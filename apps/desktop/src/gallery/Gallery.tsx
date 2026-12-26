@@ -9,6 +9,7 @@ import {
   Panel,
   ProgressBar,
   Select,
+  Slider,
   StatusBadge,
   Tabs,
   TextField,
@@ -118,6 +119,19 @@ export default function Gallery() {
         <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
           <ProgressBar label="Importing (determinate)" value={62} />
           <ProgressBar label="Generating (indeterminate)" isIndeterminate />
+        </div>
+      </section>
+
+      <section aria-labelledby="g-slider">
+        <h2 id="g-slider">Slider</h2>
+        <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
+          <Slider
+            label="Playback position"
+            minValue={0}
+            maxValue={1}
+            step={0.01}
+            defaultValue={0.4}
+          />
         </div>
       </section>
 

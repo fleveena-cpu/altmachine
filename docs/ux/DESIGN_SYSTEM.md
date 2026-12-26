@@ -12,6 +12,7 @@ Icons: Lucide (`lucide-react`), added in T-02.
 | Type           | font-family, font-mono, font-size-xs/sm/md/lg/xl, font-weight-medium/bold, line-height                                                   |
 | Spacing        | space-1 (4px), 2, 3, 4, 6, 8 (32px)                                                                                                      |
 | Radius, shadow | radius-sm, radius-md, shadow-1                                                                                                           |
+| Sizes          | size-icon-button (36px, T-24), size-slider-thumb (18px, T-25)                                                                            |
 | Breakpoints    | bp-md 1366px, bp-lg 1920px                                                                                                               |
 
 The palette is a neutral placeholder that meets WCAG 2.2 AA. Brand values replace it in M3 without code changes.
@@ -60,6 +61,7 @@ single current consumer); revisited here and still holds.
 | Dialog                              | Done   | Confirmations (discard edits, stop job)                                                                                                                                        |
 | Toast                               | Done   | Non-blocking results (saved, sent)                                                                                                                                             |
 | ProgressBar                         | Done   | Import, generation and streaming progress                                                                                                                                      |
+| Slider                              | Done   | A single draggable value a user sets directly (toolpath playback position, T-25) — unlike ProgressBar, which is read-only                                                      |
 | Tabs                                | Done   | Switching between named panels with a visible tab strip (not currently used by the app — T-18 replaced S-02..S-05's tab strip with two on-demand drawers; kept for future use) |
 
 A component gallery page (`/gallery` in dev mode) shows every component state; it is dev-only

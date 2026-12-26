@@ -77,7 +77,7 @@ Overall: **97%**
 |---|---|---|---|
 | M1 MVP | Done | 100 | 17/17 |
 | M2 Features | Done | 100 | 2/2 |
-| M3 Polish | In progress | 86 | 4/5 |
+| M3 Polish | In progress | 88 | 5/6 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
@@ -120,6 +120,7 @@ Overall: **97%**
 | T-22 | Laser G-code generation | M2 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/37 |
 | T-23 | CNC G-code generation | M2 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/38 |
 | T-24 | Manual jog pad, work-position readout (DRO) and MDI console | M3 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/42 |
+| T-25 | Toolpath playback scrubber | M3 | main (ux-reviewer) | Done | 100 | 5/5 | - | - |
 
 <details><summary>T-01 activities</summary>
 
@@ -413,6 +414,18 @@ Overall: **97%**
 | T-24.7 Definition of done verified - evidence: all acceptance criteria met: jog pad moves the DRO in the mock and real-protocol sense (confirmed via send.spec.ts and cargo tests); MDI sends a line and shows the response; jog/DRO/MDI are hidden outside connected+idle. security-auditor requested one change (Rust-side `send_line` had no argument validation, the first time it became UI-reachable) — added `validate_send_line` (256-byte cap, rejects embedded control characters except a trailing CR/LF, allows a bare realtime byte like `?`) with 3 new cargo tests; approved the design (jog built-by-construction from fixed values, MDI's trust model matches a serial terminal). code-reviewer requested the security-auditor gate be satisfied (done) plus 2 should-fix nits, both applied (mock jog regex accepts fractional feed; ARCHITECTURE.md notes jog/MDI deliberately bypass checkGCode, matching the serial-terminal trust model). ux-reviewer found 1 must-fix (jog button aria-labels hardcoded "1 step" regardless of the selected step — fixed to interpolate the live step value) and 2 should-fix (raw px literals in jogGrid CSS, replaced with a new `--am-size-icon-button` token shared with IconButton's own size; dead `.mdiInput` CSS removed; added a "Jog" heading to match DRO/MDI's bold section headings). lint/format/typecheck/unit (189, +6 T-24)/full e2e (44/44 both viewports, +6 T-24)/rustfmt/clippy(-D warnings)/cargo test (47, +3 T-24)/build/plan --check all green | Done | 100 | - |
 
 </details>
+
+<details><summary>T-25 activities</summary>
+
+| Activity | Status | % | Steps |
+|---|---|---|---|
+| T-25.1 Slider base component (packages/ui) + gallery entry + DESIGN_SYSTEM.md | Done | 100 | - |
+| T-25.2 ToolpathPreview: keep path items/marker in refs; lightweight progress effect; Play/Pause interval | Done | 100 | - |
+| T-25.3 Tests: e2e scrubber interaction (default/drag/Play/Pause) + axe | Done | 100 | - |
+| T-25.4 Docs: SCREENS.md (S-03 scrubber state), DESIGN_SYSTEM.md (Slider, new size tokens) | Done | 100 | - |
+| T-25.5 Definition of done verified - evidence: all acceptance criteria met: scrubber defaults to the full path (no regression to the pre-T-25 always-fully-drawn behaviour, confirmed by the existing T-19 pixel-content check and gcode.spec.ts screenshots passing unchanged); dragging dims not-yet-reached moves and places the marker; Play advances automatically and toggles to Pause. code-reviewer APPROVED (confirmed the heavy/lightweight effect split never lets progress re-trigger PaperScope setup/teardown, confirmed progressRef sync has no stale-read window, confirmed the Play interval and drag-stops-playback behavior, confirmed the shared .workspace-canvas flex changes are no-ops for EditCanvas/WorkspaceCanvas). ux-reviewer APPROVED (1 should-fix, applied: the scrubber row clipped horizontally in the narrow T-18 Send drawer, fixed with flex-wrap so Play wraps above the Slider instead of overflowing). lint/format/typecheck/unit (189)/full e2e (47/47 both viewports)/build/plan --check all green | Done | 100 | - |
+
+</details>
 <!-- plan:summary:end -->
 
 ## Backlog
@@ -428,9 +441,6 @@ Overall: **97%**
   tasks one at a time via the task loop. Its permanent 5-tab navigation is explicitly NOT adopted —
   stays within T-18's canvas-first layout and on-demand drawers (D-13); these extend the existing
   Send/G-code drawers, not a new nav model.
-  - Toolpath playback scrubber: a draggable position indicator over the existing static toolpath
-    preview (S-03), showing simulated tool-head position at any point in the generated G-code.
-    Front-end only, no backend change.
   - 9-point work-origin picker and a "Frame Box" dry-run (rapid-move the bounding box before the
     real job, so the operator can check clearance) in the Send drawer.
   - Feed-rate and spindle/laser-power override sliders, adjustable mid-job. GRBL supports real-time
@@ -501,6 +511,7 @@ Overall: **97%**
 | 2026-12-24 | T-17 (icons, motion, reduced motion) started under M3 (owner said "continue with t-17"); D-16 recorded (one global `prefers-reduced-motion` rule instead of per-component opt-in) |
 | 2026-12-25 | Owner pointed at a sibling project's UX prototype (`AltGemMachine/docs/ui_ux_prototype.html`) and asked for similar UX; reviewed and added 8 backlog items (jog/DRO/console, playback scrubber, work-origin picker + frame box, feed/power overrides, FAT32 filename check, custom G-code templates, always-visible E-STOP, per-layer process assignment, WebSocket transport), to be scoped as individual tasks one at a time. Owner confirmed: keep T-18's canvas-first drawer nav (not the prototype's permanent tabs) |
 | 2026-12-25 | T-24 (jog pad, DRO, MDI console) started under M3, the first of the AltGemMachine-review backlog items (owner picked it from a shortlist). Scoping found `send_line` already exists as a tested Rust command, just never wrapped in `ipc.ts` — no new backend command needed, only a thin TS wrapper and new UI; D-17 recorded (single bounded jog move per press, no continuous jog/cancel in v1) |
+| 2026-12-26 | T-25 (toolpath playback scrubber) started under M3, the second AltGemMachine-review backlog item (owner said "continue with next"). Pure front-end, built on packages/core's existing parseGCode output; adds a new Slider base component (packages/ui) since none existed |
 
 ## Open questions
 

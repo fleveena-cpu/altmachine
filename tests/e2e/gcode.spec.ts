@@ -97,3 +97,46 @@ test("gcode panel has no accessibility violations (WCAG 2.2 AA)", async ({ page 
     .analyze();
   expect(results.violations).toEqual([]);
 });
+
+// T-25: the toolpath playback scrubber defaults to the full path (matching the pre-T-25 always-
+// fully-drawn behaviour), can be dragged to an earlier position, and Play advances it automatically.
+
+test("gcode: toolpath scrubber defaults to the full path and can be dragged", async ({ page }) => {
+  await generate(page);
+
+  const slider = page.getByRole("slider", { name: "Playback position" });
+  await expect(slider).toHaveValue("1");
+
+  await slider.focus();
+  await page.keyboard.press("Home"); // react-aria sliders jump to minValue on Home
+  await expect(slider).toHaveValue("0");
+});
+
+test("gcode: Play advances the scrubber and toggles to Pause", async ({ page }) => {
+  await generate(page);
+
+  const slider = page.getByRole("slider", { name: "Playback position" });
+  await slider.focus();
+  await page.keyboard.press("Home");
+  await expect(slider).toHaveValue("0");
+
+  await page.getByRole("button", { name: "Play toolpath playback" }).click();
+  await expect(page.getByRole("button", { name: "Pause toolpath playback" })).toBeVisible();
+  await expect(slider).not.toHaveValue("0", { timeout: 2000 });
+
+  await page.getByRole("button", { name: "Pause toolpath playback" }).click();
+  await expect(page.getByRole("button", { name: "Play toolpath playback" })).toBeVisible();
+});
+
+test("gcode panel with the scrubber dragged mid-path has no accessibility violations", async ({
+  page,
+}) => {
+  await generate(page);
+  const slider = page.getByRole("slider", { name: "Playback position" });
+  await slider.focus();
+  await page.keyboard.press("ArrowLeft");
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+});

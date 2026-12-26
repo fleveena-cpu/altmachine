@@ -16,3 +16,4 @@ export { NumberField, type NumberFieldProps } from "./components/NumberField";
 export { AmDialog, type AmDialogProps } from "./components/Dialog";
 export { Toast, ToastRegion, type ToastProps } from "./components/Toast";
 export { ProgressBar, type ProgressBarProps } from "./components/ProgressBar";
+export { Slider, type SliderProps } from "./components/Slider";

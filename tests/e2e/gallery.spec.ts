@@ -15,6 +15,7 @@ test("gallery shows every base component", async ({ page }, testInfo) => {
     "TextField",
     "NumberField",
     "ProgressBar",
+    "Slider",
     "StatusBadge",
     "Panel",
     "EmptyState",

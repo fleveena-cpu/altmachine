@@ -43,6 +43,7 @@
   --am-radius-md: 6px;
   --am-shadow-1: 0 1px 2px rgb(0 0 0 / 0.12);
   --am-size-icon-button: 36px;
+  --am-size-slider-thumb: 18px;
 
   /* breakpoints (reference only; supported sizes 1366x768 and up) */
   --am-bp-md: 1366px;
