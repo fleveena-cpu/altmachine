@@ -47,11 +47,14 @@ Tasks: T-08, T-18, T-22, T-23.
 
 Purpose: generate, edit and preview G-code.
 States: no profile yet, not generated, generating, generated, edited (re-check pending), warnings, blocking error.
+The preview includes a playback scrubber (T-25): dragging it shows moves up to that point normally
+and later moves dimmed, with a marker at the simulated tool-head position; Play advances it
+automatically. Defaults to the full path (matching the preview's pre-T-25 always-fully-drawn state).
 Reached via the Send drawer (the "Send to {profile}" button, T-18); G-code is step 1 of the drawer,
 Send (S-04) is step 2. The "no profile yet" state is unreachable from a fresh app (the entry button
 redirects to Settings instead); it's still shown if the active process profile is deleted while the
 drawer is already open.
-Tasks: T-10, T-18, T-22, T-23.
+Tasks: T-10, T-18, T-22, T-23, T-25.
 
 ## S-04 Send panel
 

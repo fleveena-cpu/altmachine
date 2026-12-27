@@ -5,6 +5,24 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  flex: 1;
+  min-height: 0;
+}
+
+.toolpath-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--am-space-2);
+  height: 100%;
+  min-height: 0;
+}
+
+.toolpath-scrubber {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--am-space-2) var(--am-space-3);
+  flex-shrink: 0;
 }
 
 .workspace-canvas__element {
