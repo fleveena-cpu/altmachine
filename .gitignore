@@ -27,3 +27,6 @@ release/
 .DS_Store
 Thumbs.db
 *.log
+
+# brand source assets (owner-supplied reference material, not app source)
+/AltMachine_Brand_Package/
