@@ -120,7 +120,7 @@ Overall: **97%**
 | T-22 | Laser G-code generation | M2 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/37 |
 | T-23 | CNC G-code generation | M2 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/38 |
 | T-24 | Manual jog pad, work-position readout (DRO) and MDI console | M3 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/42 |
-| T-25 | Toolpath playback scrubber | M3 | main (ux-reviewer) | Done | 100 | 5/5 | - | - |
+| T-25 | Toolpath playback scrubber | M3 | main (ux-reviewer) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/43 |
 
 <details><summary>T-01 activities</summary>
 
