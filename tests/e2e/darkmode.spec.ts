@@ -13,7 +13,7 @@ test("dark mode: OS dark preference applies dark tokens on the gallery, axe clea
   await expect(page.getByRole("heading", { name: "AltMachine component gallery" })).toBeVisible();
 
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe("rgb(13, 17, 23)"); // --am-color-bg in the dark media query
+  expect(bg).toBe("rgb(11, 21, 48)"); // --am-color-bg in the dark media query (T-15 brand value)
 
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
