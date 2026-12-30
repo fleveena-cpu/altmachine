@@ -15,7 +15,11 @@ Icons: Lucide (`lucide-react`), added in T-02.
 | Sizes          | size-icon-button (36px, T-24), size-slider-thumb (18px, T-25)                                                                            |
 | Breakpoints    | bp-md 1366px, bp-lg 1920px                                                                                                               |
 
-The palette is a neutral placeholder that meets WCAG 2.2 AA. Brand values replace it in M3 without code changes.
+The palette is the owner's brand values (T-15: navy/blue/cyan, Inter for UI text, JetBrains Mono for
+G-code/coordinates/telemetry), applied as token values only — no component changes. A few of the
+brand package's literal hex values don't clear WCAG 2.2 AA on this app's surfaces as supplied
+(primary, success/warning/danger and border in light mode; border and danger in dark mode); those are
+darkened or lightened in the same hue rather than used as-is. See D-18 in ARCHITECTURE.md.
 
 ## Dark mode (T-16)
 
