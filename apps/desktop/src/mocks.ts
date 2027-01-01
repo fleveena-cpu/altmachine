@@ -274,11 +274,18 @@ export function installMocks(): void {
           position[axis] += Number(relJog[2]);
           return "ok";
         }
-        // Absolute jog (T-26 Frame Box): `$J=G90 G21 X<x> Y<y> F<feed>` moves to an absolute XY.
-        const absJog = /^\$J=G90 G21 X(-?[\d.]+) Y(-?[\d.]+) F[\d.]+$/.exec(line);
+        // Absolute jog (T-26 Frame Box): `$J=G90 G21 <axis words> F<feed>` moves to absolute
+        // positions on whichever of X/Y/Z are present (the Z retract is Z-only; corners are XY).
+        const absJog = /^\$J=G90 G21 ((?:[XYZ]-?[\d.]+ )+)F[\d.]+$/.exec(line);
         if (absJog) {
-          position.x = Number(absJog[1]);
-          position.y = Number(absJog[2]);
+          // `?frameError` makes the machine reject the frame moves, to exercise Frame Box's error
+          // path (its XY frame and Z retract are the only absolute jogs the app sends).
+          if (new URLSearchParams(window.location.search).get("frameError") !== null) {
+            return "error:9";
+          }
+          for (const m of absJog[1].matchAll(/([XYZ])(-?[\d.]+)/g)) {
+            position[m[1].toLowerCase() as "x" | "y" | "z"] = Number(m[2]);
+          }
           return "ok";
         }
         return "ok";

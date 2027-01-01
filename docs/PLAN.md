@@ -71,13 +71,13 @@ state on main. The live view `.plan/STATUS.md` adds every worktree (uncommitted 
 ## Progress summary
 
 <!-- plan:summary:start -->
-Overall: **99%**
+Overall: **100%**
 
 | Milestone | Status | % | Tasks done/total |
 |---|---|---|---|
 | M1 MVP | Done | 100 | 17/17 |
 | M2 Features | Done | 100 | 2/2 |
-| M3 Polish | In progress | 96 | 6/7 |
+| M3 Polish | Done | 100 | 7/7 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
@@ -121,7 +121,7 @@ Overall: **99%**
 | T-23 | CNC G-code generation | M2 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/38 |
 | T-24 | Manual jog pad, work-position readout (DRO) and MDI console | M3 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/42 |
 | T-25 | Toolpath playback scrubber | M3 | main (ux-reviewer) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/43 |
-| T-26 | Frame Box dry-run | M3 | main | In progress | 80 | 4/5 | - | - |
+| T-26 | Frame Box dry-run | M3 | main | Done | 100 | 5/5 | - | - |
 
 <details><summary>T-01 activities</summary>
 
@@ -433,10 +433,10 @@ Overall: **99%**
 | Activity | Status | % | Steps |
 |---|---|---|---|
 | T-26.1 Core helpers: jobBoundsFromGCode, toolSafeLines, frameBoxLines + tests | Done | 100 | - |
-| T-26.2 FrameBox component + SendPanel/SendDrawer wiring + styles | Done | 100 | - |
-| T-26.3 Mock absolute jog + e2e (frame traces outline, hidden while streaming) | Done | 100 | - |
+| T-26.2 FrameBox component + SendPanel/SendDrawer wiring + styles + shared manual-controls lock | Done | 100 | - |
+| T-26.3 Mock absolute jog + e2e (frame traces outline, disabled-when-empty, error path, hidden while streaming) | Done | 100 | - |
 | T-26.4 Docs: SCREENS.md S-04, ARCHITECTURE.md D-19, PLAN backlog/decision/changelog | Done | 100 | - |
-| T-26.5 Definition of done verified - evidence: | In progress | 0 | - |
+| T-26.5 Definition of done verified - evidence: all 3 acceptance criteria met and tested (frame traces box → DRO ends at min corner; empty G-code → button disabled + hint; hidden while streaming). security-auditor, code-reviewer, ux-reviewer all reviewed; findings resolved (Z retract via absolute jog; shared manual-controls in-flight lock; AC + error-path tests added; doc fixes) — see Notes. lint/format/typecheck/unit (199)/e2e (100, both viewports, axe clean)/cargo fmt+clippy+test/build/plan --check all green | Done | 100 | - |
 
 </details>
 <!-- plan:summary:end -->
@@ -474,6 +474,13 @@ Overall: **99%**
     before implementation, per the architecture rules.
   - A WebSocket transport alongside the existing serial/TCP (C-08) — a new transport type, needs its
     own decision entry (parallel to D-11/D-12's transport decisions).
+  - Realtime controls for manual operations (jog, Frame Box): a feed-hold / jog-cancel (`0x85`) that
+    stops motion already queued in GRBL's planner. Needs the Rust realtime-write path deferred in
+    D-17 (realtime bytes can't go through the line-based `send_line`). Flagged by security-auditor
+    during T-24 and again in T-26's review (no soft-stop during a frame run). Tag "safety".
+  - Polish: `aria-live`/`aria-busy` on the manual controls' busy states (jog, Frame Box "Framing…",
+    MDI) so a screen reader announces the in-flight state, and `aria-describedby` linking disabled
+    controls to their hint text. Cross-cutting across the T-24/T-26 manual controls. Tag "polish".
 - Bug: Edit mode preserves pan/zoom across edits (so the view doesn't jump mid-edit) but has no
   way to refit the view afterward (unlike View mode's `F` key) — repeated "Scale up" on a selection
   eventually grows the geometry past the fixed, preserved viewport, with no way back to seeing it

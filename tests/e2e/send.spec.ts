@@ -224,6 +224,25 @@ test("send: Frame box traces the job outline and moves the work position", async
   await expect(page.getByText("10.000").first()).toBeVisible();
 });
 
+test("send: Frame box is disabled with a hint until G-code exists", async ({ page }) => {
+  await page.goto("/send?scenario=emptyGcode");
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("Connected, idle")).toBeVisible();
+
+  await expect(page.getByRole("button", { name: "Frame box" })).toBeDisabled();
+  await expect(page.getByText("Generate G-code first to frame its outline.")).toBeVisible();
+});
+
+test("send: Frame box shows an alert when the machine rejects a move", async ({ page }) => {
+  await page.goto("/send?frameError=1");
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("Connected, idle")).toBeVisible();
+
+  await page.getByRole("button", { name: "Frame box" }).click();
+  await expect(page.getByRole("alert")).toContainText(/error/i);
+  await expect(page.getByText("Framed the job outline.")).toBeHidden();
+});
+
 test("send: jog pad, DRO, Frame box and MDI console are hidden while streaming", async ({
   page,
 }) => {

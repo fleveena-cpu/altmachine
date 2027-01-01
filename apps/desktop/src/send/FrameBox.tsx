@@ -13,6 +13,10 @@ export interface FrameBoxProps {
   processProfile: ProcessProfile;
   /** The machine's own feed limit (profile.maxFeed); the frame feed is capped to it. */
   maxFeed: number;
+  /** Disabled while a sibling manual control (jog, MDI) holds the shared in-flight lock. */
+  disabled?: boolean;
+  /** Reports this control's in-flight state up so siblings disable while it frames. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 /** Fixed frame feed for v1 (not a profile field); capped to the machine's own maximum. */
@@ -24,7 +28,14 @@ const FRAME_FEED_DEFAULT = 500;
  * one line at a time; the sequence (safe-tool then absolute jog corners) is built by the pure
  * `frameBoxLines` helper in core.
  */
-export function FrameBox({ connectionId, gcode, processProfile, maxFeed }: FrameBoxProps) {
+export function FrameBox({
+  connectionId,
+  gcode,
+  processProfile,
+  maxFeed,
+  disabled = false,
+  onBusyChange,
+}: FrameBoxProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [framed, setFramed] = useState(false);
@@ -33,6 +44,7 @@ export function FrameBox({ connectionId, gcode, processProfile, maxFeed }: Frame
   const runFrame = async () => {
     if (!bounds) return;
     setBusy(true);
+    onBusyChange?.(true);
     setError(null);
     setFramed(false);
     try {
@@ -50,6 +62,7 @@ export function FrameBox({ connectionId, gcode, processProfile, maxFeed }: Frame
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   };
 
@@ -59,7 +72,11 @@ export function FrameBox({ connectionId, gcode, processProfile, maxFeed }: Frame
       <p className={styles.hint}>
         Traces the job outline with the tool up, so you can check it fits on the material.
       </p>
-      <Button icon={Scan} onPress={() => void runFrame()} isDisabled={busy || bounds === null}>
+      <Button
+        icon={Scan}
+        onPress={() => void runFrame()}
+        isDisabled={busy || disabled || bounds === null}
+      >
         {busy ? "Framing…" : "Frame box"}
       </Button>
       {bounds === null && (

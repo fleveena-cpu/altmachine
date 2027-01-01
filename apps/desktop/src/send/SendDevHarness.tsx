@@ -53,10 +53,13 @@ const SCENARIOS: Record<string, string> = {
   timeoutAlarm: "G21 G90\nG0 X10 Y10\nSIMULATE_TIMEOUT_ALARM\nG1 X20 Y20",
   error: "G21 G90\nG0 X10 Y10\nSIMULATE_ERROR\nG1 X20 Y20",
   connectionLost: "G21 G90\nG0 X10 Y10\nSIMULATE_CONNECTION_LOST\nG1 X20 Y20",
+  // No G-code at all, to exercise the "nothing to send/frame yet" states (T-26). Matched with `in`
+  // below, not `||`, so the empty string is honoured rather than falling through to the sample.
+  emptyGcode: "",
 };
 
 export function SendDevHarness() {
   const scenario = new URLSearchParams(window.location.search).get("scenario");
-  const gcode = (scenario && SCENARIOS[scenario]) || SAMPLE_GCODE;
+  const gcode = scenario && scenario in SCENARIOS ? SCENARIOS[scenario] : SAMPLE_GCODE;
   return <SendPanel machineProfile={MACHINE} processProfile={PROCESS} gcode={gcode} />;
 }

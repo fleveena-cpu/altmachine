@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frameBoxLines, jobBoundsFromGCode, toolSafeLines } from "./frame";
+import { frameBoxLines, jobBoundsFromGCode, toolSafeState } from "./frame";
 import type {
   CncProcessProfile,
   LaserProcessProfile,
@@ -65,30 +65,30 @@ describe("jobBoundsFromGCode", () => {
   });
 });
 
-describe("toolSafeLines", () => {
-  it("raises the pen and stops the spindle for a z-axis plotter", () => {
-    expect(toolSafeLines(plotterZ)).toEqual(["G0 Z5", "M5"]);
+describe("toolSafeState", () => {
+  it("lifts the pen (safe Z) and stops the spindle for a z-axis plotter", () => {
+    expect(toolSafeState(plotterZ)).toEqual({ commands: ["M5"], safeZ: 5 });
   });
 
-  it("sets the pen-up angle for a servo plotter", () => {
-    expect(toolSafeLines(plotterServo)).toEqual(["M4 S90"]);
+  it("sets the pen-up angle and has no Z to lift for a servo plotter", () => {
+    expect(toolSafeState(plotterServo)).toEqual({ commands: ["M4 S90"], safeZ: null });
   });
 
-  it("turns the laser off", () => {
-    expect(toolSafeLines(laser)).toEqual(["M5"]);
+  it("turns the laser off and has no Z to lift", () => {
+    expect(toolSafeState(laser)).toEqual({ commands: ["M5"], safeZ: null });
   });
 
   it("retracts Z and stops the spindle for CNC", () => {
-    expect(toolSafeLines(cnc)).toEqual(["G0 Z5", "M5"]);
+    expect(toolSafeState(cnc)).toEqual({ commands: ["M5"], safeZ: 5 });
   });
 });
 
 describe("frameBoxLines", () => {
   const bounds = { minX: 10, minY: 10, maxX: 60, maxY: 40 };
 
-  it("makes the tool safe, then traces the four corners and returns to the first", () => {
+  it("lifts Z with an absolute jog, stops the spindle, then traces the corners back to the first", () => {
     expect(frameBoxLines(plotterZ, bounds, 500)).toEqual([
-      "G0 Z5",
+      "$J=G90 G21 Z5 F500",
       "M5",
       "$J=G90 G21 X10 Y10 F500",
       "$J=G90 G21 X60 Y10 F500",
@@ -98,15 +98,18 @@ describe("frameBoxLines", () => {
     ]);
   });
 
-  it("uses the safe-tool lines of the given process type", () => {
-    const lines = frameBoxLines(laser, bounds, 500);
-    expect(lines[0]).toBe("M5");
-    expect(lines.slice(1)).toEqual([
+  it("omits the Z-lift jog for a tool with no Z (laser), keeping just the safe command", () => {
+    expect(frameBoxLines(laser, bounds, 500)).toEqual([
+      "M5",
       "$J=G90 G21 X10 Y10 F500",
       "$J=G90 G21 X60 Y10 F500",
       "$J=G90 G21 X60 Y40 F500",
       "$J=G90 G21 X10 Y40 F500",
       "$J=G90 G21 X10 Y10 F500",
     ]);
+  });
+
+  it("uses an absolute jog for the Z retract so it clears regardless of G90/G91 state (CNC)", () => {
+    expect(frameBoxLines(cnc, bounds, 500)[0]).toBe("$J=G90 G21 Z5 F500");
   });
 });

@@ -8,6 +8,10 @@ export interface JogPadProps {
   connectionId: string;
   /** The machine's own feed limit (profile.maxFeed); the jog feed is capped to it. */
   maxFeed: number;
+  /** Disabled while a sibling manual control (Frame Box, MDI) holds the shared in-flight lock. */
+  disabled?: boolean;
+  /** Reports this control's in-flight state up so siblings disable while it sends. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 const STEP_OPTIONS = [
@@ -21,14 +25,16 @@ const STEP_OPTIONS = [
 const JOG_FEED_DEFAULT = 500;
 
 /** Manual jog pad (T-24): each press sends one bounded GRBL `$J=` move, not continuous jog. */
-export function JogPad({ connectionId, maxFeed }: JogPadProps) {
+export function JogPad({ connectionId, maxFeed, disabled = false, onBusyChange }: JogPadProps) {
   const [step, setStep] = useState("1");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const feed = Math.min(JOG_FEED_DEFAULT, maxFeed);
+  const locked = busy || disabled;
 
   const jog = async (axis: "X" | "Y" | "Z", sign: 1 | -1) => {
     setBusy(true);
+    onBusyChange?.(true);
     setError(null);
     try {
       const distance = Number(step) * sign;
@@ -38,6 +44,7 @@ export function JogPad({ connectionId, maxFeed }: JogPadProps) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   };
 
@@ -60,7 +67,7 @@ export function JogPad({ connectionId, maxFeed }: JogPadProps) {
         <IconButton
           icon={ArrowUp}
           label={`Jog Y+ ${step} mm`}
-          isDisabled={busy}
+          isDisabled={locked}
           onPress={() => void jog("Y", 1)}
         />
         <span aria-hidden className={styles.jogGridSpacer} />
@@ -68,14 +75,14 @@ export function JogPad({ connectionId, maxFeed }: JogPadProps) {
         <IconButton
           icon={ArrowLeft}
           label={`Jog X- ${step} mm`}
-          isDisabled={busy}
+          isDisabled={locked}
           onPress={() => void jog("X", -1)}
         />
         <span aria-hidden className={styles.jogGridSpacer} />
         <IconButton
           icon={ArrowRight}
           label={`Jog X+ ${step} mm`}
-          isDisabled={busy}
+          isDisabled={locked}
           onPress={() => void jog("X", 1)}
         />
 
@@ -83,7 +90,7 @@ export function JogPad({ connectionId, maxFeed }: JogPadProps) {
         <IconButton
           icon={ArrowDown}
           label={`Jog Y- ${step} mm`}
-          isDisabled={busy}
+          isDisabled={locked}
           onPress={() => void jog("Y", -1)}
         />
         <span aria-hidden className={styles.jogGridSpacer} />
@@ -94,13 +101,13 @@ export function JogPad({ connectionId, maxFeed }: JogPadProps) {
         <IconButton
           icon={ChevronsUp}
           label={`Jog Z+ ${step} mm`}
-          isDisabled={busy}
+          isDisabled={locked}
           onPress={() => void jog("Z", 1)}
         />
         <IconButton
           icon={ChevronsDown}
           label={`Jog Z- ${step} mm`}
-          isDisabled={busy}
+          isDisabled={locked}
           onPress={() => void jog("Z", -1)}
         />
       </div>

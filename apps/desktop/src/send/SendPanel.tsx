@@ -21,6 +21,10 @@ export interface SendPanelProps {
 export function SendPanel({ machineProfile, processProfile, gcode }: SendPanelProps) {
   const job = useSendJob(machineProfile);
   const [toast, setToast] = useState<{ message: string; tone: "ok" | "danger" } | null>(null);
+  // One manual-control operation at a time: while any of jog / Frame Box / MDI is mid-command, the
+  // others are disabled, so the operator can't land an extra move between a Frame Box run's corners
+  // (all these write real motion to the one shared connection).
+  const [manualBusy, setManualBusy] = useState(false);
 
   // A non-recoverable alarm means the backend job has already ended (like error/stopped/done),
   // so Resume/Stop have nothing left to act on and the shortcuts below must not attach.
@@ -131,15 +135,26 @@ export function SendPanel({ machineProfile, processProfile, gcode }: SendPanelPr
 
       {job.connectionPhase === "connected" && job.job.kind === "idle" && job.connectionId && (
         <div className={styles.manualControls}>
-          <JogPad connectionId={job.connectionId} maxFeed={machineProfile.maxFeed} />
+          <JogPad
+            connectionId={job.connectionId}
+            maxFeed={machineProfile.maxFeed}
+            disabled={manualBusy}
+            onBusyChange={setManualBusy}
+          />
           <DroReadout connectionId={job.connectionId} />
           <FrameBox
             connectionId={job.connectionId}
             gcode={gcode}
             processProfile={processProfile}
             maxFeed={machineProfile.maxFeed}
+            disabled={manualBusy}
+            onBusyChange={setManualBusy}
           />
-          <MdiConsole connectionId={job.connectionId} />
+          <MdiConsole
+            connectionId={job.connectionId}
+            disabled={manualBusy}
+            onBusyChange={setManualBusy}
+          />
         </div>
       )}
 
