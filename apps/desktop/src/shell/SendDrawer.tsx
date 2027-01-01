@@ -88,7 +88,11 @@ export function SendDrawer({
               />
             </div>
             <div hidden={step !== "send"}>
-              <SendPanel machineProfile={machineProfile} gcode={sentGcode} />
+              <SendPanel
+                machineProfile={machineProfile}
+                processProfile={processProfile}
+                gcode={sentGcode}
+              />
             </div>
           </>
         )}

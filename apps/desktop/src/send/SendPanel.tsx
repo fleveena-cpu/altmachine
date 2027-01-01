@@ -1,21 +1,24 @@
 import { useEffect, useState } from "react";
 import { Button, ProgressBar, StatusBadge, Toast, ToastRegion } from "@altmachine/ui";
-import type { MachineProfile } from "@altmachine/core";
+import type { MachineProfile, ProcessProfile } from "@altmachine/core";
 import { saveGcodeAs } from "../lib/ipc";
 import { useSendJob } from "./useSendJob";
 import { JogPad } from "./JogPad";
 import { DroReadout } from "./DroReadout";
 import { MdiConsole } from "./MdiConsole";
+import { FrameBox } from "./FrameBox";
 import styles from "./send.module.css";
 
 export interface SendPanelProps {
   machineProfile: MachineProfile;
+  /** The process profile, used by Frame Box for the right safe-tool command before framing. */
+  processProfile: ProcessProfile;
   /** The G-code to send or save; each non-empty line becomes one streamed line. */
   gcode: string;
 }
 
 /** S-04 Send panel (C-08): connect, stream with progress, hold/resume/stop, alarms, save for SD. */
-export function SendPanel({ machineProfile, gcode }: SendPanelProps) {
+export function SendPanel({ machineProfile, processProfile, gcode }: SendPanelProps) {
   const job = useSendJob(machineProfile);
   const [toast, setToast] = useState<{ message: string; tone: "ok" | "danger" } | null>(null);
 
@@ -130,6 +133,12 @@ export function SendPanel({ machineProfile, gcode }: SendPanelProps) {
         <div className={styles.manualControls}>
           <JogPad connectionId={job.connectionId} maxFeed={machineProfile.maxFeed} />
           <DroReadout connectionId={job.connectionId} />
+          <FrameBox
+            connectionId={job.connectionId}
+            gcode={gcode}
+            processProfile={processProfile}
+            maxFeed={machineProfile.maxFeed}
+          />
           <MdiConsole connectionId={job.connectionId} />
         </div>
       )}

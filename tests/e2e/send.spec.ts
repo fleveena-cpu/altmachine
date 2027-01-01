@@ -208,13 +208,32 @@ test("send: MDI console sends a command and shows the response", async ({ page }
   await expect(page.getByText("< ok")).toBeVisible();
 });
 
-test("send: jog pad, DRO and MDI console are hidden while streaming", async ({ page }) => {
+// T-26: Frame Box traces the job's bounding box with the tool up so the operator can check it fits
+// the material. Shown in the same connected-idle block as jog/DRO/MDI.
+test("send: Frame box traces the job outline and moves the work position", async ({ page }) => {
+  await page.goto("/send");
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("Connected, idle")).toBeVisible();
+
+  // Sample G-code geometry spans X10..60, Y10..40; the frame returns to the min corner (10,10),
+  // so the DRO ends at 10.000 on X and Y — proving the absolute jog moves actually ran.
+  await expect(page.getByText("0.000").first()).toBeVisible();
+  await page.getByRole("button", { name: "Frame box" }).click();
+
+  await expect(page.getByText("Framed the job outline.")).toBeVisible();
+  await expect(page.getByText("10.000").first()).toBeVisible();
+});
+
+test("send: jog pad, DRO, Frame box and MDI console are hidden while streaming", async ({
+  page,
+}) => {
   await page.goto("/send");
   await page.getByRole("button", { name: "Connect" }).click();
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Streaming")).toBeVisible();
 
   await expect(page.getByRole("button", { name: "Jog X+ 1 mm" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Frame box" })).toBeHidden();
   await expect(page.getByLabel("MDI command", { exact: true })).toBeHidden();
 });
 

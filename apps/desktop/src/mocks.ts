@@ -268,10 +268,17 @@ export function installMocks(): void {
         if (line === "?") {
           return `<Idle|WPos:${position.x.toFixed(3)},${position.y.toFixed(3)},${position.z.toFixed(3)}|FS:0,0>`;
         }
-        const jog = /^\$J=G91 G21 ([XYZ])(-?[\d.]+) F[\d.]+$/.exec(line);
-        if (jog) {
-          const axis = jog[1].toLowerCase() as "x" | "y" | "z";
-          position[axis] += Number(jog[2]);
+        const relJog = /^\$J=G91 G21 ([XYZ])(-?[\d.]+) F[\d.]+$/.exec(line);
+        if (relJog) {
+          const axis = relJog[1].toLowerCase() as "x" | "y" | "z";
+          position[axis] += Number(relJog[2]);
+          return "ok";
+        }
+        // Absolute jog (T-26 Frame Box): `$J=G90 G21 X<x> Y<y> F<feed>` moves to an absolute XY.
+        const absJog = /^\$J=G90 G21 X(-?[\d.]+) Y(-?[\d.]+) F[\d.]+$/.exec(line);
+        if (absJog) {
+          position.x = Number(absJog[1]);
+          position.y = Number(absJog[2]);
           return "ok";
         }
         return "ok";

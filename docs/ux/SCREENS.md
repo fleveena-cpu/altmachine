@@ -64,10 +64,12 @@ connected idle, streaming with %, on hold, alarm, done, connection lost mid-job 
 Stop and feed hold have keyboard shortcuts and are always one click away while streaming.
 The connected-idle state (only, since nothing else should share the connection) also shows a manual
 jog pad (step 0.1/1/10/50 mm, XYZ direction buttons, one bounded `$J=` move per press, no
-continuous jog), a work-position readout (DRO, polling GRBL's status report every second), and an
-MDI console (free-text command, response history) — T-24.
+continuous jog), a work-position readout (DRO, polling GRBL's status report every second), an
+MDI console (free-text command, response history) — T-24 — and a Frame Box dry-run (one button that
+raises the tool, then traces the job's bounding box with bounded absolute jog moves so the operator
+can check it fits the material before running it; disabled until G-code exists) — T-26.
 Reached via the Send drawer (step 2, after G-code, T-18). See S-03 for the "no profile yet" state.
-Tasks: T-13, T-18, T-24.
+Tasks: T-13, T-18, T-24, T-26.
 
 ## S-05 Diagnostics
 

@@ -1,4 +1,4 @@
-import type { MachineProfile } from "@altmachine/core";
+import type { MachineProfile, PlotterProcessProfile } from "@altmachine/core";
 import { SendPanel } from "./SendPanel";
 
 /**
@@ -14,6 +14,18 @@ const MACHINE: MachineProfile = {
   workArea: { width: 200, height: 200 },
   maxFeed: 3000,
   connection: { type: "serial", port: "COM3", baudRate: 115200 },
+};
+
+const PROCESS: PlotterProcessProfile = {
+  id: "pp1",
+  machineProfileId: "m1",
+  name: "Sample pen",
+  penControl: "z-axis",
+  penUp: 5,
+  penDown: 0,
+  dwellMs: 0,
+  drawFeed: 1000,
+  travelFeed: 2000,
 };
 
 const SAMPLE_GCODE = `G21 G90
@@ -46,5 +58,5 @@ const SCENARIOS: Record<string, string> = {
 export function SendDevHarness() {
   const scenario = new URLSearchParams(window.location.search).get("scenario");
   const gcode = (scenario && SCENARIOS[scenario]) || SAMPLE_GCODE;
-  return <SendPanel machineProfile={MACHINE} gcode={gcode} />;
+  return <SendPanel machineProfile={MACHINE} processProfile={PROCESS} gcode={gcode} />;
 }
