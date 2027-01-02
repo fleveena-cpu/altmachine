@@ -268,10 +268,24 @@ export function installMocks(): void {
         if (line === "?") {
           return `<Idle|WPos:${position.x.toFixed(3)},${position.y.toFixed(3)},${position.z.toFixed(3)}|FS:0,0>`;
         }
-        const jog = /^\$J=G91 G21 ([XYZ])(-?[\d.]+) F[\d.]+$/.exec(line);
-        if (jog) {
-          const axis = jog[1].toLowerCase() as "x" | "y" | "z";
-          position[axis] += Number(jog[2]);
+        const relJog = /^\$J=G91 G21 ([XYZ])(-?[\d.]+) F[\d.]+$/.exec(line);
+        if (relJog) {
+          const axis = relJog[1].toLowerCase() as "x" | "y" | "z";
+          position[axis] += Number(relJog[2]);
+          return "ok";
+        }
+        // Absolute jog (T-26 Frame Box): `$J=G90 G21 <axis words> F<feed>` moves to absolute
+        // positions on whichever of X/Y/Z are present (the Z retract is Z-only; corners are XY).
+        const absJog = /^\$J=G90 G21 ((?:[XYZ]-?[\d.]+ )+)F[\d.]+$/.exec(line);
+        if (absJog) {
+          // `?frameError` makes the machine reject the frame moves, to exercise Frame Box's error
+          // path (its XY frame and Z retract are the only absolute jogs the app sends).
+          if (new URLSearchParams(window.location.search).get("frameError") !== null) {
+            return "error:9";
+          }
+          for (const m of absJog[1].matchAll(/([XYZ])(-?[\d.]+)/g)) {
+            position[m[1].toLowerCase() as "x" | "y" | "z"] = Number(m[2]);
+          }
           return "ok";
         }
         return "ok";

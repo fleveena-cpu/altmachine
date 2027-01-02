@@ -1,23 +1,30 @@
 import { useEffect, useState } from "react";
 import { Button, ProgressBar, StatusBadge, Toast, ToastRegion } from "@altmachine/ui";
-import type { MachineProfile } from "@altmachine/core";
+import type { MachineProfile, ProcessProfile } from "@altmachine/core";
 import { saveGcodeAs } from "../lib/ipc";
 import { useSendJob } from "./useSendJob";
 import { JogPad } from "./JogPad";
 import { DroReadout } from "./DroReadout";
 import { MdiConsole } from "./MdiConsole";
+import { FrameBox } from "./FrameBox";
 import styles from "./send.module.css";
 
 export interface SendPanelProps {
   machineProfile: MachineProfile;
+  /** The process profile, used by Frame Box for the right safe-tool command before framing. */
+  processProfile: ProcessProfile;
   /** The G-code to send or save; each non-empty line becomes one streamed line. */
   gcode: string;
 }
 
 /** S-04 Send panel (C-08): connect, stream with progress, hold/resume/stop, alarms, save for SD. */
-export function SendPanel({ machineProfile, gcode }: SendPanelProps) {
+export function SendPanel({ machineProfile, processProfile, gcode }: SendPanelProps) {
   const job = useSendJob(machineProfile);
   const [toast, setToast] = useState<{ message: string; tone: "ok" | "danger" } | null>(null);
+  // One manual-control operation at a time: while any of jog / Frame Box / MDI is mid-command, the
+  // others are disabled, so the operator can't land an extra move between a Frame Box run's corners
+  // (all these write real motion to the one shared connection).
+  const [manualBusy, setManualBusy] = useState(false);
 
   // A non-recoverable alarm means the backend job has already ended (like error/stopped/done),
   // so Resume/Stop have nothing left to act on and the shortcuts below must not attach.
@@ -128,9 +135,26 @@ export function SendPanel({ machineProfile, gcode }: SendPanelProps) {
 
       {job.connectionPhase === "connected" && job.job.kind === "idle" && job.connectionId && (
         <div className={styles.manualControls}>
-          <JogPad connectionId={job.connectionId} maxFeed={machineProfile.maxFeed} />
+          <JogPad
+            connectionId={job.connectionId}
+            maxFeed={machineProfile.maxFeed}
+            disabled={manualBusy}
+            onBusyChange={setManualBusy}
+          />
           <DroReadout connectionId={job.connectionId} />
-          <MdiConsole connectionId={job.connectionId} />
+          <FrameBox
+            connectionId={job.connectionId}
+            gcode={gcode}
+            processProfile={processProfile}
+            maxFeed={machineProfile.maxFeed}
+            disabled={manualBusy}
+            onBusyChange={setManualBusy}
+          />
+          <MdiConsole
+            connectionId={job.connectionId}
+            disabled={manualBusy}
+            onBusyChange={setManualBusy}
+          />
         </div>
       )}
 

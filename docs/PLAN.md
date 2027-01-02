@@ -77,7 +77,7 @@ Overall: **100%**
 |---|---|---|---|
 | M1 MVP | Done | 100 | 17/17 |
 | M2 Features | Done | 100 | 2/2 |
-| M3 Polish | Done | 100 | 6/6 |
+| M3 Polish | Done | 100 | 7/7 |
 
 | Requirement | Status | % | Tasks |
 |---|---|---|---|
@@ -121,6 +121,7 @@ Overall: **100%**
 | T-23 | CNC G-code generation | M2 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/38 |
 | T-24 | Manual jog pad, work-position readout (DRO) and MDI console | M3 | main | Done | 100 | 7/7 | - | https://github.com/fleveena-cpu/altmachine/pull/42 |
 | T-25 | Toolpath playback scrubber | M3 | main (ux-reviewer) | Done | 100 | 5/5 | - | https://github.com/fleveena-cpu/altmachine/pull/43 |
+| T-26 | Frame Box dry-run | M3 | main | Done | 100 | 5/5 | - | - |
 
 <details><summary>T-01 activities</summary>
 
@@ -426,6 +427,18 @@ Overall: **100%**
 | T-25.5 Definition of done verified - evidence: all acceptance criteria met: scrubber defaults to the full path (no regression to the pre-T-25 always-fully-drawn behaviour, confirmed by the existing T-19 pixel-content check and gcode.spec.ts screenshots passing unchanged); dragging dims not-yet-reached moves and places the marker; Play advances automatically and toggles to Pause. code-reviewer APPROVED (confirmed the heavy/lightweight effect split never lets progress re-trigger PaperScope setup/teardown, confirmed progressRef sync has no stale-read window, confirmed the Play interval and drag-stops-playback behavior, confirmed the shared .workspace-canvas flex changes are no-ops for EditCanvas/WorkspaceCanvas). ux-reviewer APPROVED (1 should-fix, applied: the scrubber row clipped horizontally in the narrow T-18 Send drawer, fixed with flex-wrap so Play wraps above the Slider instead of overflowing). lint/format/typecheck/unit (189)/full e2e (47/47 both viewports)/build/plan --check all green | Done | 100 | - |
 
 </details>
+
+<details><summary>T-26 activities</summary>
+
+| Activity | Status | % | Steps |
+|---|---|---|---|
+| T-26.1 Core helpers: jobBoundsFromGCode, toolSafeLines, frameBoxLines + tests | Done | 100 | - |
+| T-26.2 FrameBox component + SendPanel/SendDrawer wiring + styles + shared manual-controls lock | Done | 100 | - |
+| T-26.3 Mock absolute jog + e2e (frame traces outline, disabled-when-empty, error path, hidden while streaming) | Done | 100 | - |
+| T-26.4 Docs: SCREENS.md S-04, ARCHITECTURE.md D-19, PLAN backlog/decision/changelog | Done | 100 | - |
+| T-26.5 Definition of done verified - evidence: all 3 acceptance criteria met and tested (frame traces box → DRO ends at min corner; empty G-code → button disabled + hint; hidden while streaming). security-auditor, code-reviewer, ux-reviewer all reviewed; findings resolved (Z retract via absolute jog; shared manual-controls in-flight lock; AC + error-path tests added; doc fixes) — see Notes. lint/format/typecheck/unit (199)/e2e (100, both viewports, axe clean)/cargo fmt+clippy+test/build/plan --check all green | Done | 100 | - |
+
+</details>
 <!-- plan:summary:end -->
 
 ## Backlog
@@ -441,8 +454,10 @@ Overall: **100%**
   tasks one at a time via the task loop. Its permanent 5-tab navigation is explicitly NOT adopted —
   stays within T-18's canvas-first layout and on-demand drawers (D-13); these extend the existing
   Send/G-code drawers, not a new nav model.
-  - 9-point work-origin picker and a "Frame Box" dry-run (rapid-move the bounding box before the
-    real job, so the operator can check clearance) in the Send drawer.
+  - 9-point work-origin picker in the Send drawer (jog to a spot on the material, pick one of 9
+    anchors of the job's bounding box, set the machine's work-coordinate offset so that point becomes
+    that anchor). Deferred from T-26 (owner scoped T-26 to the Frame Box only, 2026-12-31); the
+    "Frame Box" dry-run half shipped in T-26 (D-19).
   - Feed-rate and spindle/laser-power override sliders, adjustable mid-job. GRBL supports real-time
     override bytes (0x90-0x9D); needs machine-link support (extends T-12's streamer) plus Send UI.
   - FAT32 8.3 filename validation for SD export (S-04's "Save for SD" flow) — contained, pure
@@ -459,6 +474,13 @@ Overall: **100%**
     before implementation, per the architecture rules.
   - A WebSocket transport alongside the existing serial/TCP (C-08) — a new transport type, needs its
     own decision entry (parallel to D-11/D-12's transport decisions).
+  - Realtime controls for manual operations (jog, Frame Box): a feed-hold / jog-cancel (`0x85`) that
+    stops motion already queued in GRBL's planner. Needs the Rust realtime-write path deferred in
+    D-17 (realtime bytes can't go through the line-based `send_line`). Flagged by security-auditor
+    during T-24 and again in T-26's review (no soft-stop during a frame run). Tag "safety".
+  - Polish: `aria-live`/`aria-busy` on the manual controls' busy states (jog, Frame Box "Framing…",
+    MDI) so a screen reader announces the in-flight state, and `aria-describedby` linking disabled
+    controls to their hint text. Cross-cutting across the T-24/T-26 manual controls. Tag "polish".
 - Bug: Edit mode preserves pan/zoom across edits (so the view doesn't jump mid-edit) but has no
   way to refit the view afterward (unlike View mode's `F` key) — repeated "Scale up" on a selection
   eventually grows the geometry past the fixed, preserved viewport, with no way back to seeing it
@@ -513,6 +535,7 @@ Overall: **100%**
 | 2026-12-25 | T-24 (jog pad, DRO, MDI console) started under M3, the first of the AltGemMachine-review backlog items (owner picked it from a shortlist). Scoping found `send_line` already exists as a tested Rust command, just never wrapped in `ipc.ts` — no new backend command needed, only a thin TS wrapper and new UI; D-17 recorded (single bounded jog move per press, no continuous jog/cancel in v1) |
 | 2026-12-26 | T-25 (toolpath playback scrubber) started under M3, the second AltGemMachine-review backlog item (owner said "continue with next"). Pure front-end, built on packages/core's existing parseGCode output; adds a new Slider base component (packages/ui) since none existed |
 | 2026-12-28 | T-15 (brand palette, typography, logo) started under M3; owner supplied `AltMachine_Brand_Package/` (gitignored, reference only, not committed). D-18 recorded (brand colour values mapped onto existing tokens, a few darkened/lightened in-hue to clear AA; app icon regenerated from the package's favicon.svg; unused `.icns`/Store-tile icons dropped) |
+| 2026-12-31 | T-26 (Frame Box dry-run) started under M3, the third AltGemMachine-review backlog item; owner scoped it to Frame Box only, deferring the paired 9-point work-origin picker back to the backlog. D-19 recorded (safe-tool-then-bounded-absolute-jog frame, reuses send_line, no new Rust). Pure core helpers + Send-drawer UI |
 
 ## Open questions
 

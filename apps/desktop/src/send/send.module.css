@@ -106,6 +106,14 @@
   color: var(--am-color-text-muted);
 }
 
+.frameBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--am-space-2);
+  align-items: flex-start;
+  max-width: 240px;
+}
+
 .mdi {
   display: flex;
   flex-direction: column;

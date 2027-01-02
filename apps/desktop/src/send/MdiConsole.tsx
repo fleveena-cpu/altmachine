@@ -5,6 +5,10 @@ import styles from "./send.module.css";
 
 export interface MdiConsoleProps {
   connectionId: string;
+  /** Disabled while a sibling manual control (jog, Frame Box) holds the shared in-flight lock. */
+  disabled?: boolean;
+  /** Reports this control's in-flight state up so siblings disable while it sends. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 /** Longest line this console will send; well over any real single G-code line, just a sane cap
@@ -17,11 +21,12 @@ interface LogEntry {
 }
 
 /** Manual data input console (T-24): send one line, see the reply. */
-export function MdiConsole({ connectionId }: MdiConsoleProps) {
+export function MdiConsole({ connectionId, disabled = false, onBusyChange }: MdiConsoleProps) {
   const [command, setCommand] = useState("");
   const [log, setLog] = useState<LogEntry[]>([]);
   const [busy, setBusy] = useState(false);
   const logId = useId();
+  const locked = busy || disabled;
 
   const send = async () => {
     // Reject embedded newlines (a pasted multi-line blob) and cap length: this line goes straight
@@ -31,6 +36,7 @@ export function MdiConsole({ connectionId }: MdiConsoleProps) {
       return;
     }
     setBusy(true);
+    onBusyChange?.(true);
     setLog((prev) => [...prev, { direction: "tx", text: line }]);
     setCommand("");
     try {
@@ -43,6 +49,7 @@ export function MdiConsole({ connectionId }: MdiConsoleProps) {
       ]);
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   };
 
@@ -59,11 +66,11 @@ export function MdiConsole({ connectionId }: MdiConsoleProps) {
           label="MDI command"
           value={command}
           onChange={setCommand}
-          isDisabled={busy}
+          isDisabled={locked}
           placeholder="e.g. $H, G0 X0 Y0"
           aria-describedby={logId}
         />
-        <Button type="submit" isDisabled={busy || command.trim() === ""}>
+        <Button type="submit" isDisabled={locked || command.trim() === ""}>
           Send command
         </Button>
       </form>
